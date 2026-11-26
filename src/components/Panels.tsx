@@ -3,7 +3,6 @@ import type { ChartType, Dataset } from '../lib/types';
 import { fmt } from '../lib/analyze';
 import { parseData } from '../lib/parse';
 import { SPEED_OPTIONS } from '../lib/settings';
-import { EXTRACT_ENABLED } from '../lib/extract';
 
 export function DataTable({ ds, idx }: { ds: Dataset; idx: number }) {
   return (
@@ -187,14 +186,6 @@ export function CustomDataForm({ onCreate }: { onCreate: (d: Dataset) => void })
         生成可听图表
       </button>
 
-      <div className="soon">
-        <button type="button" className="wide" disabled={!EXTRACT_ENABLED} aria-describedby="soonHint">
-          上传图表截图识别
-        </button>
-        <p id="soonHint" className="hint">
-          预留功能：接入云函数和多模态模型后开启，见 README。
-        </p>
-      </div>
     </form>
   );
 }

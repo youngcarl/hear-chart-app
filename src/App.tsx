@@ -38,6 +38,7 @@ import { runTour } from './lib/tour';
 import { SAMPLES } from './data/samples';
 import { ChartView } from './components/ChartView';
 import { FirstRunDialog } from './components/FirstRunDialog';
+import { ImageImport } from './components/ImageImport';
 import { BrowseButtons, CustomDataForm, DataTable, KeyHelp, SettingsPanel } from './components/Panels';
 
 /** 整条播放状态：空格在未播放 / 播放中 / 已暂停之间切换，Esc 显式停止 */
@@ -587,6 +588,7 @@ export default function App() {
             setRefTone={(v) => updateCfg({ refTone: v })}
           />
           <CustomDataForm onCreate={addCustom} />
+          <ImageImport onCreate={addCustom} />
         </aside>
       </main>
 

@@ -1,0 +1,844 @@
+{
+  "note": "Full-image OCR benchmark. Every image records its source, axis order and true values. Same-template variants (compression, rescale, blur) share a group and never straddle dev/heldout. Generate: scripts/generate-excel-fixtures.ps1, node scripts/generate-web-fixtures.mjs, node scripts/write-chart-manifest.mjs, python scripts/make_chart_variants.py.",
+  "charts": [
+    {
+      "id": "regression-campus-5bars",
+      "file": "public/labeled-bar-example.png",
+      "group": "regression-existing",
+      "split": "regression",
+      "source": "provided-fixture",
+      "generator": "shipped example image (public/labeled-bar-example.png)",
+      "axis": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "values": [
+        18,
+        24.5,
+        32,
+        16.8,
+        25
+      ],
+      "expect": "values",
+      "notes": "Excel-style blue bars on light background, value labels above bars, light gridlines."
+    },
+    {
+      "id": "regression-excel-grid-5bars",
+      "file": "e2e/fixtures/excel-column-with-grid.png",
+      "group": "regression-existing",
+      "split": "regression",
+      "source": "provided-fixture",
+      "generator": "shipped e2e fixture (e2e/fixtures/excel-column-with-grid.png)",
+      "axis": [
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        37,
+        54.5,
+        62,
+        48.25,
+        73
+      ],
+      "expect": "values",
+      "notes": "Excel column chart, teal bars, darker horizontal gridlines crossing the value-label band."
+    },
+    {
+      "id": "excel-dev-a",
+      "file": "test-data/charts/excel-dev-a.png",
+      "group": "excel-dev-a",
+      "split": "dev",
+      "source": "excel-2016-com",
+      "axis": [
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020"
+      ],
+      "values": [
+        12,
+        27.5,
+        34,
+        19.25,
+        41
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-dev-a (Excel 16.0 COM, Calibri, data labels outside end, major unit 10)",
+      "expect": "values",
+      "notes": "Real Excel export, 900x520 chart at 2x DPI, 5 bars, 1-2 decimal labels, light gridlines."
+    },
+    {
+      "id": "excel-dev-a-q70",
+      "file": "test-data/charts/excel-dev-a-q70.jpg",
+      "group": "excel-dev-a",
+      "split": "dev",
+      "source": "excel-2016-com",
+      "axis": [
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020"
+      ],
+      "values": [
+        12,
+        27.5,
+        34,
+        19.25,
+        41
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-dev-a (Excel 16.0 COM, Calibri, data labels outside end, major unit 10); scripts/make_chart_variants.py (JPEG quality 70)",
+      "expect": "values",
+      "notes": "Real Excel export, 900x520 chart at 2x DPI, 5 bars, 1-2 decimal labels, light gridlines. Variant: JPEG quality 70."
+    },
+    {
+      "id": "excel-dev-a-0.6x",
+      "file": "test-data/charts/excel-dev-a-0.6x.png",
+      "group": "excel-dev-a",
+      "split": "dev",
+      "source": "excel-2016-com",
+      "axis": [
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020"
+      ],
+      "values": [
+        12,
+        27.5,
+        34,
+        19.25,
+        41
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-dev-a (Excel 16.0 COM, Calibri, data labels outside end, major unit 10); scripts/make_chart_variants.py (rescaled to 0.6x with bicubic sampling)",
+      "expect": "values",
+      "notes": "Real Excel export, 900x520 chart at 2x DPI, 5 bars, 1-2 decimal labels, light gridlines. Variant: rescaled to 0.6x with bicubic sampling."
+    },
+    {
+      "id": "excel-dev-c-dense",
+      "file": "test-data/charts/excel-dev-c-dense.png",
+      "group": "excel-dev-c-dense",
+      "split": "dev",
+      "source": "excel-2016-com",
+      "axis": [
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        14,
+        19.5,
+        26,
+        21.25,
+        30,
+        35.5,
+        32,
+        41.25,
+        46.5,
+        43
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-dev-c-dense (Excel 16.0 COM, 9pt labels, major unit 5)",
+      "expect": "values",
+      "notes": "Real Excel export, 10 dense bars, 9pt value labels, gridlines every 5 crossing several labels."
+    },
+    {
+      "id": "excel-dev-c-dense-q75",
+      "file": "test-data/charts/excel-dev-c-dense-q75.jpg",
+      "group": "excel-dev-c-dense",
+      "split": "dev",
+      "source": "excel-2016-com",
+      "axis": [
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        14,
+        19.5,
+        26,
+        21.25,
+        30,
+        35.5,
+        32,
+        41.25,
+        46.5,
+        43
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-dev-c-dense (Excel 16.0 COM, 9pt labels, major unit 5); scripts/make_chart_variants.py (JPEG quality 75)",
+      "expect": "values",
+      "notes": "Real Excel export, 10 dense bars, 9pt value labels, gridlines every 5 crossing several labels. Variant: JPEG quality 75."
+    },
+    {
+      "id": "excel-held-b",
+      "file": "test-data/charts/excel-held-b.png",
+      "group": "excel-held-b",
+      "split": "heldout",
+      "source": "excel-2016-com",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        46.5,
+        52,
+        61.25,
+        38,
+        44.75,
+        70
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-held-b (Excel 16.0 COM, 11pt labels, gap width 60)",
+      "expect": "values",
+      "notes": "Held-out real Excel export, 6 wider bars, decimals, gridlines every 10."
+    },
+    {
+      "id": "excel-held-b-q70",
+      "file": "test-data/charts/excel-held-b-q70.jpg",
+      "group": "excel-held-b",
+      "split": "heldout",
+      "source": "excel-2016-com",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        46.5,
+        52,
+        61.25,
+        38,
+        44.75,
+        70
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-held-b (Excel 16.0 COM, 11pt labels, gap width 60); scripts/make_chart_variants.py (JPEG quality 70)",
+      "expect": "values",
+      "notes": "Held-out real Excel export, 6 wider bars, decimals, gridlines every 10. Variant: JPEG quality 70."
+    },
+    {
+      "id": "excel-held-b-0.65x",
+      "file": "test-data/charts/excel-held-b-0.65x.png",
+      "group": "excel-held-b",
+      "split": "heldout",
+      "source": "excel-2016-com",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        46.5,
+        52,
+        61.25,
+        38,
+        44.75,
+        70
+      ],
+      "generator": "scripts/generate-excel-fixtures.ps1 New-ColumnChart excel-held-b (Excel 16.0 COM, 11pt labels, gap width 60); scripts/make_chart_variants.py (rescaled to 0.65x with bicubic sampling)",
+      "expect": "values",
+      "notes": "Held-out real Excel export, 6 wider bars, decimals, gridlines every 10. Variant: rescaled to 0.65x with bicubic sampling."
+    },
+    {
+      "id": "web-dense-12",
+      "file": "test-data/charts/web-dense-12.png",
+      "group": "web-dense-12",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        18,
+        22.5,
+        31,
+        27.75,
+        35,
+        42.5,
+        38,
+        47.25,
+        52,
+        45.5,
+        58,
+        63.75
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-dense-12 (Chromium via Chrome channel, Arial 12px labels, 1040x560)",
+      "expect": "values",
+      "notes": "Dense 12-bar web chart, 1-2 decimal labels, gridlines every 10 crossing several labels."
+    },
+    {
+      "id": "web-dense-12-q70",
+      "file": "test-data/charts/web-dense-12-q70.jpg",
+      "group": "web-dense-12",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        18,
+        22.5,
+        31,
+        27.75,
+        35,
+        42.5,
+        38,
+        47.25,
+        52,
+        45.5,
+        58,
+        63.75
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-dense-12 (Chromium via Chrome channel, Arial 12px labels, 1040x560); scripts/make_chart_variants.py (JPEG quality 70)",
+      "expect": "values",
+      "notes": "Dense 12-bar web chart, 1-2 decimal labels, gridlines every 10 crossing several labels. Variant: JPEG quality 70."
+    },
+    {
+      "id": "web-dense-12-0.6x",
+      "file": "test-data/charts/web-dense-12-0.6x.png",
+      "group": "web-dense-12",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        18,
+        22.5,
+        31,
+        27.75,
+        35,
+        42.5,
+        38,
+        47.25,
+        52,
+        45.5,
+        58,
+        63.75
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-dense-12 (Chromium via Chrome channel, Arial 12px labels, 1040x560); scripts/make_chart_variants.py (rescaled to 0.6x with bicubic sampling)",
+      "expect": "values",
+      "notes": "Dense 12-bar web chart, 1-2 decimal labels, gridlines every 10 crossing several labels. Variant: rescaled to 0.6x with bicubic sampling."
+    },
+    {
+      "id": "web-yahei-8",
+      "file": "test-data/charts/web-yahei-8.png",
+      "group": "web-yahei-8",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022"
+      ],
+      "values": [
+        105,
+        98.5,
+        142,
+        88.25,
+        121,
+        133.5,
+        96,
+        110.75
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-yahei-8 (Chromium via Chrome channel, Microsoft YaHei 15px labels, 980x560)",
+      "expect": "values",
+      "notes": "8 bars, Microsoft YaHei 15px labels, three-digit values with decimals."
+    },
+    {
+      "id": "web-yahei-8-0.7x",
+      "file": "test-data/charts/web-yahei-8-0.7x.png",
+      "group": "web-yahei-8",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022"
+      ],
+      "values": [
+        105,
+        98.5,
+        142,
+        88.25,
+        121,
+        133.5,
+        96,
+        110.75
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-yahei-8 (Chromium via Chrome channel, Microsoft YaHei 15px labels, 980x560); scripts/make_chart_variants.py (rescaled to 0.7x with bicubic sampling)",
+      "expect": "values",
+      "notes": "8 bars, Microsoft YaHei 15px labels, three-digit values with decimals. Variant: rescaled to 0.7x with bicubic sampling."
+    },
+    {
+      "id": "web-arial-small-6",
+      "file": "test-data/charts/web-arial-small-6.png",
+      "group": "web-arial-small-6",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        1024,
+        987,
+        1150.5,
+        890,
+        1268.25,
+        1105
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-arial-small-6 (Chromium via Chrome channel, Arial 11px labels, 900x520)",
+      "expect": "values",
+      "notes": "Small 11px Arial labels, four-digit values with decimals, 6 bars."
+    },
+    {
+      "id": "web-arial-small-6-q80",
+      "file": "test-data/charts/web-arial-small-6-q80.jpg",
+      "group": "web-arial-small-6",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        1024,
+        987,
+        1150.5,
+        890,
+        1268.25,
+        1105
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-arial-small-6 (Chromium via Chrome channel, Arial 11px labels, 900x520); scripts/make_chart_variants.py (JPEG quality 80)",
+      "expect": "values",
+      "notes": "Small 11px Arial labels, four-digit values with decimals, 6 bars. Variant: JPEG quality 80."
+    },
+    {
+      "id": "web-narrow-16",
+      "file": "test-data/charts/web-narrow-16.png",
+      "group": "web-narrow-16",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2008",
+        "2009",
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        12,
+        15,
+        9,
+        18,
+        22,
+        17,
+        25,
+        20,
+        28,
+        24,
+        31,
+        27,
+        35,
+        30,
+        38,
+        33
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-narrow-16 (Chromium via Chrome channel, Arial 10px labels, 1080x560)",
+      "expect": "values",
+      "notes": "16 narrow 18px bars, 10px labels, gridlines every 5."
+    },
+    {
+      "id": "web-narrow-16-0.6x",
+      "file": "test-data/charts/web-narrow-16-0.6x.png",
+      "group": "web-narrow-16",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2008",
+        "2009",
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        12,
+        15,
+        9,
+        18,
+        22,
+        17,
+        25,
+        20,
+        28,
+        24,
+        31,
+        27,
+        35,
+        30,
+        38,
+        33
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-narrow-16 (Chromium via Chrome channel, Arial 10px labels, 1080x560); scripts/make_chart_variants.py (rescaled to 0.6x with bicubic sampling)",
+      "expect": "values",
+      "notes": "16 narrow 18px bars, 10px labels, gridlines every 5. Variant: rescaled to 0.6x with bicubic sampling."
+    },
+    {
+      "id": "web-nolabel-5",
+      "file": "test-data/charts/web-nolabel-5.png",
+      "group": "web-nolabel-5",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "values": [
+        18,
+        24.5,
+        32,
+        16.8,
+        25
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-nolabel-5 (Chromium via Chrome channel, Arial 12px labels, 900x520)",
+      "expect": "reject",
+      "notes": "No value labels: the app must reject or leave every value blank."
+    },
+    {
+      "id": "web-multi-6",
+      "file": "test-data/charts/web-multi-6.png",
+      "group": "web-multi-6",
+      "split": "dev",
+      "source": "web-chromium",
+      "axis": [
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "values": null,
+      "generator": "scripts/generate-web-fixtures.mjs#web-multi-6 (Chromium via Chrome channel, Arial 11px labels, 960x540)",
+      "expect": "reject",
+      "notes": "Two colored series: must be rejected as unsupported multi-series."
+    },
+    {
+      "id": "web-georgia-9",
+      "file": "test-data/charts/web-georgia-9.png",
+      "group": "web-georgia-9",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        23.5,
+        31,
+        28.75,
+        40,
+        36.5,
+        45,
+        42.25,
+        51,
+        48.5
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-georgia-9 (Chromium via Chrome channel, Georgia 15px labels, 1000x560)",
+      "expect": "values",
+      "notes": "Held-out font: Georgia 15px with old-style figures, 9 bars."
+    },
+    {
+      "id": "web-georgia-9-0.8x",
+      "file": "test-data/charts/web-georgia-9-0.8x.png",
+      "group": "web-georgia-9",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021"
+      ],
+      "values": [
+        23.5,
+        31,
+        28.75,
+        40,
+        36.5,
+        45,
+        42.25,
+        51,
+        48.5
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-georgia-9 (Chromium via Chrome channel, Georgia 15px labels, 1000x560); scripts/make_chart_variants.py (rescaled to 0.8x with bicubic sampling)",
+      "expect": "values",
+      "notes": "Held-out font: Georgia 15px with old-style figures, 9 bars. Variant: rescaled to 0.8x with bicubic sampling."
+    },
+    {
+      "id": "web-calibri-7",
+      "file": "test-data/charts/web-calibri-7.png",
+      "group": "web-calibri-7",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        64.5,
+        58.25,
+        71,
+        66.75,
+        49.5,
+        55,
+        60.25
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-calibri-7 (Chromium via Chrome channel, Calibri 13px labels, 960x540)",
+      "expect": "values",
+      "notes": "Held-out template: Calibri 13px, 7 bars, mixed one/two decimals."
+    },
+    {
+      "id": "web-calibri-7-q75",
+      "file": "test-data/charts/web-calibri-7-q75.jpg",
+      "group": "web-calibri-7",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        64.5,
+        58.25,
+        71,
+        66.75,
+        49.5,
+        55,
+        60.25
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-calibri-7 (Chromium via Chrome channel, Calibri 13px labels, 960x540); scripts/make_chart_variants.py (JPEG quality 75)",
+      "expect": "values",
+      "notes": "Held-out template: Calibri 13px, 7 bars, mixed one/two decimals. Variant: JPEG quality 75."
+    },
+    {
+      "id": "web-blurry-5",
+      "file": "test-data/charts/web-blurry-5.png",
+      "group": "web-blurry-5",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022"
+      ],
+      "values": [
+        26,
+        33.5,
+        45,
+        39.25,
+        52
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-blurry-5 (Chromium via Chrome channel, Arial 14px labels, 900x520)",
+      "expect": "values",
+      "notes": "Base image for a heavy blur/compression variant."
+    },
+    {
+      "id": "web-blurry-5-heavy",
+      "file": "test-data/charts/web-blurry-5-heavy.jpg",
+      "group": "web-blurry-5",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022"
+      ],
+      "values": [
+        26,
+        33.5,
+        45,
+        39.25,
+        52
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-blurry-5 (Chromium via Chrome channel, Arial 14px labels, 900x520); scripts/make_chart_variants.py (rescaled to 0.45x, JPEG quality 12)",
+      "expect": "blank",
+      "notes": "Base image for a heavy blur/compression variant. Variant: rescaled to 0.45x, JPEG quality 12."
+    },
+    {
+      "id": "web-nolabel-held-6",
+      "file": "test-data/charts/web-nolabel-held-6.png",
+      "group": "web-nolabel-held-6",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019"
+      ],
+      "values": [
+        14,
+        19,
+        26,
+        22,
+        31,
+        28
+      ],
+      "generator": "scripts/generate-web-fixtures.mjs#web-nolabel-held-6 (Chromium via Chrome channel, Arial 11px labels, 900x520)",
+      "expect": "reject",
+      "notes": "Held-out no-label chart: must reject or leave blank."
+    },
+    {
+      "id": "web-multi-held-5",
+      "file": "test-data/charts/web-multi-held-5.png",
+      "group": "web-multi-held-5",
+      "split": "heldout",
+      "source": "web-chromium",
+      "axis": [
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "values": null,
+      "generator": "scripts/generate-web-fixtures.mjs#web-multi-held-5 (Chromium via Chrome channel, Arial 12px labels, 900x520)",
+      "expect": "reject",
+      "notes": "Held-out two-series chart: must be rejected."
+    }
+  ]
+}

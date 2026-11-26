@@ -8,7 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "fixtures:web": "node scripts/generate-web-fixtures.mjs",
+    "fixtures:manifest": "node scripts/write-chart-manifest.mjs",
+    "fixtures:variants": "python scripts/make_chart_variants.py",
+    "eval:ocr": "node scripts/eval-chart-ocr.mjs",
+    "report:ocr": "node scripts/report-eval.mjs",
+    "compare:round2": "node scripts/compare-round2.mjs",
+    "compare:round3": "node scripts/compare-round3.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

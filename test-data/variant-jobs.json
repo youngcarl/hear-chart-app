@@ -1,0 +1,83 @@
+{
+  "jobs": [
+    {
+      "src": "test-data/charts/excel-dev-a.png",
+      "out": "test-data/charts/excel-dev-a-q70.jpg",
+      "kind": "jpeg",
+      "quality": 70
+    },
+    {
+      "src": "test-data/charts/excel-dev-a.png",
+      "out": "test-data/charts/excel-dev-a-0.6x.png",
+      "kind": "scale",
+      "factor": 0.6
+    },
+    {
+      "src": "test-data/charts/excel-dev-c-dense.png",
+      "out": "test-data/charts/excel-dev-c-dense-q75.jpg",
+      "kind": "jpeg",
+      "quality": 75
+    },
+    {
+      "src": "test-data/charts/excel-held-b.png",
+      "out": "test-data/charts/excel-held-b-q70.jpg",
+      "kind": "jpeg",
+      "quality": 70
+    },
+    {
+      "src": "test-data/charts/excel-held-b.png",
+      "out": "test-data/charts/excel-held-b-0.65x.png",
+      "kind": "scale",
+      "factor": 0.65
+    },
+    {
+      "src": "test-data/charts/web-dense-12.png",
+      "out": "test-data/charts/web-dense-12-q70.jpg",
+      "kind": "jpeg",
+      "quality": 70
+    },
+    {
+      "src": "test-data/charts/web-dense-12.png",
+      "out": "test-data/charts/web-dense-12-0.6x.png",
+      "kind": "scale",
+      "factor": 0.6
+    },
+    {
+      "src": "test-data/charts/web-yahei-8.png",
+      "out": "test-data/charts/web-yahei-8-0.7x.png",
+      "kind": "scale",
+      "factor": 0.7
+    },
+    {
+      "src": "test-data/charts/web-arial-small-6.png",
+      "out": "test-data/charts/web-arial-small-6-q80.jpg",
+      "kind": "jpeg",
+      "quality": 80
+    },
+    {
+      "src": "test-data/charts/web-narrow-16.png",
+      "out": "test-data/charts/web-narrow-16-0.6x.png",
+      "kind": "scale",
+      "factor": 0.6
+    },
+    {
+      "src": "test-data/charts/web-georgia-9.png",
+      "out": "test-data/charts/web-georgia-9-0.8x.png",
+      "kind": "scale",
+      "factor": 0.8
+    },
+    {
+      "src": "test-data/charts/web-calibri-7.png",
+      "out": "test-data/charts/web-calibri-7-q75.jpg",
+      "kind": "jpeg",
+      "quality": 75
+    },
+    {
+      "src": "test-data/charts/web-blurry-5.png",
+      "out": "test-data/charts/web-blurry-5-heavy.jpg",
+      "kind": "blur",
+      "factor": 0.45,
+      "quality": 12
+    }
+  ]
+}

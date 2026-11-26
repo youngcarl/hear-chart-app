@@ -1,35 +1,169 @@
-import type { ChartType } from './types';
+import { readLabeledBarsDetailed, type ExtractedBar, type OcrRun, type TextRead } from './chartOcr';
+import { assessLabels, isPlaceholderLabel } from './labels';
 
-/**
- * 【预留接口】上传图表截图 → 云函数调用多模态大模型 → 返回结构化数据。
- *
- * 目前没有实现。接入步骤见 README「预留：截图识别」：
- *   1. 在 Qoder Sites 的函数目录里实现 EXTRACT_ENDPOINT
- *   2. 模型 API Key 只放在函数的环境变量里，绝不写进前端
- *   3. 函数里做调用次数上限，失败时前端退回到“粘贴数据 / 示例图表”
- *   4. 把 EXTRACT_ENABLED 改成 true
- */
-export const EXTRACT_ENABLED = false;
-export const EXTRACT_ENDPOINT = '/api/extract-chart';
+export const IMAGE_TYPES = 'image/png,image/jpeg,image/webp';
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_EDGE = 1800;
+const VALUE_REVIEW_SCORE = 0.9;
 
-/** 云函数应返回的数据格式 */
-export interface ExtractResult {
-  title?: string;
-  type: ChartType;
-  unit?: string;
-  labels: string[];
-  values: number[];
+function minDigitScore(read?: TextRead | null): number | null {
+  const scores = (read?.glyphs ?? [])
+    .filter((glyph) => glyph.kind === 'digit' && typeof glyph.score === 'number')
+    .map((glyph) => glyph.score as number);
+  return scores.length ? Math.min(...scores) : null;
 }
 
-export async function extractFromImage(file: File): Promise<ExtractResult> {
-  if (!EXTRACT_ENABLED) throw new Error('截图识别还没有接入');
-  const body = new FormData();
-  body.append('image', file);
-  const res = await fetch(EXTRACT_ENDPOINT, { method: 'POST', body });
-  if (!res.ok) throw new Error(`识别失败（${res.status}）`);
-  const data = (await res.json()) as ExtractResult;
-  if (!Array.isArray(data.values) || data.values.length < 2 || data.labels?.length !== data.values.length) {
-    throw new Error('识别结果格式不对');
+/** Cap huge screenshots; the OCR runs at native resolution otherwise. */
+export function fitImageScale(width: number, height: number): number {
+  return Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height));
+}
+
+export interface BitmapOcrResult {
+  run: OcrRun;
+  width: number;
+  height: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  scale: number;
+  retried: boolean;
+  ms: number;
+}
+
+function render(bitmap: ImageBitmap, scale: number): ImageData {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('这个浏览器无法读取图片。');
+  context.imageSmoothingQuality = 'high';
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/**
+ * Read a bitmap, then retry once at up to 2x when only some labels were read.
+ * Small screenshots often lose thin strokes; the retry fills the null values
+ * only, so values that already read at native scale stay untouched.
+ */
+export async function recognizeBitmap(bitmap: ImageBitmap): Promise<BitmapOcrResult> {
+  const { default: model } = await import('../data/chart-digit-model.json');
+  const scale = fitImageScale(bitmap.width, bitmap.height);
+  const firstImage = render(bitmap, scale);
+  let started = performance.now();
+  const firstRun = readLabeledBarsDetailed(firstImage, model);
+  let run = firstRun;
+  let ms = performance.now() - started;
+  let retried = false;
+  let secondRun: OcrRun | null = null;
+
+  const nulls = run.rows.filter((row) => row.value === null).length;
+  const placeholders = run.rows.filter((row) => isPlaceholderLabel(row.label)).length;
+  const allValuesNull = nulls === run.rows.length;
+  const retryScale = Math.min(2, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
+  if (!run.debug.barError && run.rows.length && retryScale > 1.2 &&
+      ((nulls > 0 && !allValuesNull) || placeholders > 0)) {
+    const retry = render(bitmap, retryScale);
+    started = performance.now();
+    const second = readLabeledBarsDetailed(retry, model);
+    ms += performance.now() - started;
+    if (!second.debug.barError && second.rows.length === run.rows.length) {
+      secondRun = second;
+      const rows = run.rows.map((row, i) => {
+        const candidate = second.rows[i];
+        const value = row.value === null && !allValuesNull ? candidate.value : row.value;
+        const label = isPlaceholderLabel(row.label) && !isPlaceholderLabel(candidate.label)
+          ? candidate.label
+          : row.label;
+        return { ...row, label, value };
+      });
+      const items = run.debug.items.map((item, i) => {
+        const tookValue = run.rows[i].value === null && !allValuesNull;
+        const tookLabel = isPlaceholderLabel(run.rows[i].label) && !isPlaceholderLabel(second.rows[i].label);
+        return tookValue || tookLabel ? (second.debug.items[i] ?? item) : item;
+      });
+      run = {
+        rows,
+        error: rows.every((row) => row.value === null) ? run.error : null,
+        debug: { ...run.debug, items },
+      };
+      retried = true;
+    }
   }
-  return data;
+
+  const labelScores: Array<number | null> = [];
+  const valueReviews: Array<{ needsReview: boolean; reason: 'low-score' | 'conflict' | null; candidate: number | null }> = [];
+  const labelCandidates: Array<string | null> = [];
+  run.rows.forEach((row, i) => {
+    const firstRow = firstRun.rows[i];
+    const secondRow = secondRun?.rows[i] ?? null;
+    const firstItem = firstRun.debug.items[i];
+    const secondItem = secondRun?.debug.items[i];
+    const firstValue = firstRow?.value ?? null;
+    const secondValue = secondRow?.value ?? null;
+    const valueFromRetry = firstValue === null && row.value !== null;
+    const valueScore = minDigitScore((valueFromRetry ? secondItem : firstItem)?.value);
+    const valueConflict = firstValue !== null && secondValue !== null &&
+      Math.abs(firstValue - secondValue) > 1e-9;
+    const lowScore = valueScore !== null && valueScore < VALUE_REVIEW_SCORE;
+    valueReviews.push({
+      needsReview: row.value !== null && (valueConflict || lowScore),
+      reason: row.value === null ? null : valueConflict ? 'conflict' : (lowScore ? 'low-score' : null),
+      candidate: row.value !== null && valueConflict ? secondValue : null,
+    });
+
+    const firstLabel = firstRow?.label ?? '';
+    const labelFromRetry = isPlaceholderLabel(firstLabel) && !isPlaceholderLabel(row.label);
+    labelScores.push(minDigitScore((labelFromRetry ? secondItem : firstItem)?.category));
+    const labelConflict = Boolean(secondRun && firstRow && secondRow &&
+      !isPlaceholderLabel(firstLabel) && !isPlaceholderLabel(secondRow.label) && firstLabel !== secondRow.label);
+    labelCandidates.push(labelConflict ? secondRow!.label : null);
+  });
+  const reviews = assessLabels(run.rows.map((row) => row.label), labelScores);
+  run = {
+    ...run,
+    rows: run.rows.map((row, i) => {
+      const review = reviews[i];
+      const value = valueReviews[i];
+      const labelConflict = labelCandidates[i] !== null;
+      return {
+        ...row,
+        labelNeedsReview: review.needsReview || labelConflict,
+        labelReviewReason: labelConflict ? 'conflict' : review.reason,
+        labelCandidate: labelCandidates[i],
+        valueNeedsReview: value.needsReview,
+        valueReviewReason: value.reason,
+        valueCandidate: value.candidate,
+      };
+    }),
+  };
+
+  return {
+    run,
+    width: firstImage.width,
+    height: firstImage.height,
+    sourceWidth: bitmap.width,
+    sourceHeight: bitmap.height,
+    scale,
+    retried,
+    ms,
+  };
+}
+
+export async function extractFromImage(file: File): Promise<ExtractedBar[]> {
+  if (!IMAGE_TYPES.split(',').includes(file.type) || file.size === 0 || file.size > MAX_FILE_BYTES) {
+    throw new Error('请选择 8 MB 以内的 PNG、JPEG 或 WebP 截图。');
+  }
+
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error('这张图片无法打开，请重新保存截图后再试。');
+  });
+  try {
+    const { run } = await recognizeBitmap(bitmap);
+    if (run.error) throw new Error(run.error);
+    return run.rows;
+  } finally {
+    bitmap.close();
+  }
 }

@@ -37,6 +37,99 @@ test('不勾选时 2024,x 报第 1 行错误，不生成缺行图表', async ({ 
   await expect(page.locator('.chart')).toHaveAttribute('aria-label', '某城市月平均气温，折线图');
 });
 
+test('从本地柱状图截图识别数值，校正后逐点收听和听总结', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('public/labeled-bar-example.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+  const review = page.getByRole('table', { name: '识别结果核对' });
+  await expect(review).toBeVisible();
+
+  const expected = ['18', '24.5', '32', '16.8', '25'];
+  for (const [i, value] of expected.entries()) {
+    await expect(review.getByLabel(`第 ${i + 1} 项数值`)).toHaveValue(value);
+    await expect(review.getByLabel(`第 ${i + 1} 项标签`)).toHaveValue(String(2021 + i));
+  }
+  await review.getByLabel('第 2 项数值').fill('24.7');
+  await page.getByLabel('截图图表标题').fill('校园节电量');
+  await page.getByLabel('数值单位（可选）').fill('万千瓦时');
+  await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
+
+  const chart = page.locator('.chart');
+  const live = page.locator('[aria-live="polite"]').first();
+  await expect(chart).toHaveAttribute('aria-label', '校园节电量，柱状图');
+  await chart.press('Home');
+  await chart.press('ArrowRight');
+  await expect(live).toHaveText('2022，24.7万千瓦时');
+  await chart.press('s');
+  await expect(live).toContainText('最高是2023，32万千瓦时');
+});
+
+test('截图没有可识别的柱子时显示错误，仍能粘贴数据', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles({
+    name: 'pixel.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC', 'base64'),
+  });
+  await page.getByRole('button', { name: '识别截图' }).click();
+  const imageForm = page.locator('.image-import');
+  await expect(imageForm.getByRole('alert')).toContainText('没有找到可识别的一组柱子');
+  await expect(imageForm.getByRole('table')).toHaveCount(0);
+  await page.fill('#mData', '1月,12\n2月,18');
+  await page.getByRole('button', { name: '生成可听图表', exact: true }).click();
+  await expect(page.locator('.chart')).toHaveAttribute('aria-label', '我的数据，折线图');
+});
+
+test('识别 Excel 柱状图里和网格线重叠的数值', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('e2e/fixtures/excel-column-with-grid.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+  const review = page.getByRole('table', { name: '识别结果核对' });
+  for (const [i, value] of ['37', '54.5', '62', '48.25', '73'].entries()) {
+    await expect(review.getByLabel(`第 ${i + 1} 项数值`)).toHaveValue(value);
+  }
+});
+
+test('识别结果标出待核对的横轴标签', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('test-data/charts/web-georgia-9-0.8x.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+
+  const review = page.getByRole('table', { name: '识别结果核对' });
+  await expect(review).toBeVisible();
+  await expect(review.locator('tbody tr').filter({ hasText: '待核对' })).toHaveCount(5);
+
+  const third = review.locator('tbody tr').nth(2);
+  await expect(third).toContainText('待核对');
+  await third.getByLabel('第 3 项标签').fill('2015');
+  await expect(third).not.toContainText('待核对');
+});
+
+test('确认待核对数值后才能生成图表并听总结', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('test-data/charts/web-narrow-16.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+
+  const review = page.getByRole('table', { name: '识别结果核对' });
+  await expect(review).toBeVisible();
+  await expect(review.getByLabel('确认第 3 项数值')).toBeVisible();
+  await expect(review.getByLabel('确认第 4 项数值')).toBeVisible();
+
+  await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
+  await expect(page.locator('.image-import').getByRole('alert'))
+    .toContainText('请先确认或修改 2 个待核对的数值');
+
+  await review.getByLabel('确认第 3 项数值').check();
+  await review.getByLabel('确认第 4 项数值').check();
+  await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
+
+  const chart = page.locator('.chart');
+  await expect(chart).toHaveAttribute('aria-label', '截图柱状图，柱状图');
+  await chart.press('s');
+  const live = page.locator('[aria-live="polite"]').first();
+  await expect(live).toContainText('最高是2022');
+});
+
 for (const activation of ['鼠标点击', '仅 click'] as const) {
   for (const phase of ['开场', '播放'] as const) {
     if (phase === '播放' && activation === '鼠标点击') continue;
