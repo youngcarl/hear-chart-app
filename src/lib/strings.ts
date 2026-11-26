@@ -30,6 +30,9 @@ export const PLAY_STOPPED = (point: string | null) =>
 
 export const REFERENCE_HINT = '先听最低音，再听最高音。';
 
+export const VOICE_PREVIEW =
+  '早上8点，室外温度是负3.5摄氏度。中午12点，净功率是110千瓦。到下午1点，净功率比中午下降了百分之12.5。';
+
 export const BLIND_ON =
   '已进入闭眼模式。左右方向键听数据，空格播放或暂停，S 听总结，Esc 退出。';
 

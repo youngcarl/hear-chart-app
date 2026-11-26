@@ -3,6 +3,7 @@ import { cancelPendingSpeech, say, scheduleSpeech, stopSpeech } from './speech';
 
 const speakMock = vi.fn();
 const cancelMock = vi.fn();
+const voicesMock = vi.fn();
 
 class FakeUtterance {
   text: string;
@@ -26,7 +27,7 @@ beforeEach(() => {
     speechSynthesis: {
       speak: speakMock,
       cancel: cancelMock,
-      getVoices: () => [{ lang: 'zh-CN' }],
+      getVoices: voicesMock.mockReturnValue([{ lang: 'zh-CN' }]),
     },
   });
 });
@@ -42,6 +43,28 @@ describe('say', () => {
   it('关闭浏览器语音时不调用 speechSynthesis', () => {
     say('只是一条读屏提示', false);
     expect(speakMock).not.toHaveBeenCalled();
+  });
+
+  it('设备提供中文 Siri 时自动选择它，也允许显式选择另一种可用声音', () => {
+    const standard = { name: '简体中文', voiceURI: 'zh-standard', lang: 'zh-CN', default: true };
+    const siri = { name: 'Siri', voiceURI: 'zh-siri', lang: 'zh-CN' };
+    const english = { name: 'Siri', voiceURI: 'en-siri', lang: 'en-US' };
+    voicesMock.mockReturnValue([english, standard, siri]);
+
+    say('净功率 110 千瓦', true);
+    expect(speakMock.mock.calls[0][0]).toMatchObject({ voice: siri, lang: 'zh-CN', rate: 1 });
+
+    say('净功率 110 千瓦', true, standard.voiceURI);
+    expect(speakMock.mock.calls[1][0]).toMatchObject({ voice: standard });
+  });
+
+  it('保存的声音已不可用时，选择设备仍提供的自然中文声音', () => {
+    const standard = { name: '简体中文', voiceURI: 'zh-standard', lang: 'zh-CN', default: true };
+    const natural = { name: '增强中文', voiceURI: 'zh-enhanced', lang: 'zh-CN' };
+    voicesMock.mockReturnValue([standard, natural]);
+
+    say('净功率 110 千瓦', true, 'missing');
+    expect(speakMock.mock.calls[0][0]).toMatchObject({ voice: natural });
   });
 
   it('stopSpeech 立即取消当前朗读', () => {

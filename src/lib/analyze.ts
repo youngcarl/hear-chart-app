@@ -22,6 +22,17 @@ export function fmtCn(v: number): string {
   return fmt(v);
 }
 
+const isPercent = (unit: string) => unit === '%' || unit === '％';
+
+/** 给语音引擎明确的单位读法，保留用户自定义的其他单位。 */
+function quantity(value: number, unit: string): string {
+  if (isPercent(unit)) return `${value < 0 ? '负' : ''}百分之${fmtCn(Math.abs(value))}`;
+  const number = fmtCn(value).replace(/^负 /, '负');
+  if (unit === '℃' || unit === '°C') return `${number}摄氏度`;
+  if (unit === 'kW') return `${number}千瓦`;
+  return `${number}${unit}`;
+}
+
 export const typeName = (d: Dataset) => (d.type === 'bar' ? '柱状图' : '折线图');
 
 /** 波动程度的判定阈值：相邻变化量标准差 / 全距 */
@@ -104,10 +115,10 @@ const labelOf = (labels: string[], i: number) => labels[i] || `第${i + 1}项`;
 function describePeaks(peaks: number[], labels: string[]): string {
   if (!peaks.length) return '';
   const names = peaks.slice(0, 3).map((i) => labelOf(labels, i));
-  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join('、')} 和 ${names[names.length - 1]}`;
-  if (names.length === 1) return `有 1 个明显的高峰，在 ${list}。`;
-  const more = peaks.length > names.length ? ' 等' : '';
-  return `有 ${peaks.length} 个明显的高峰，分别在 ${list}${more}。`;
+  if (names.length === 1) return `${names[0]}出现了一个明显的高峰。`;
+  const list = `${names.slice(0, -1).join('、')}和${names[names.length - 1]}`;
+  const where = peaks.length > names.length ? `其中几个在${list}` : `分别在${list}`;
+  return `有${peaks.length}个明显的高峰，${where}。`;
 }
 
 /** 折线的整体走向：先升后降 / 先降后升 / 上升 / 下降 / 持平 */
@@ -128,15 +139,23 @@ export function trendOf(d: Dataset, s: Stats = stats(d.values)): string {
   return delta > 0 ? '整体上升' : '整体下降';
 }
 
-/** 导览用的短总结：只讲最值和走向，控制在十几秒能读完 */
-export function briefSummary(d: Dataset, s: Stats = stats(d.values)): string {
-  const { values: v, labels: L, unit: u } = d;
-  if (!v.length) return `${d.title}，暂时没有数据。`;
-  const extreme = `最高${labelOf(L, s.maxI)}${fmtCn(v[s.maxI])}${u}，最低${labelOf(L, s.minI)}${fmtCn(v[s.minI])}${u}。`;
-  return d.type === 'line' ? `${d.title}，${extreme}${trendOf(d, s)}。` : `${d.title}，${extreme}`;
+function describeExtremes(d: Dataset, { maxI, minI }: Stats): string {
+  const { labels, values, unit } = d;
+  return `最高点在${labelOf(labels, maxI)}，数值是${quantity(values[maxI], unit)}。` +
+    `最低点在${labelOf(labels, minI)}，数值是${quantity(values[minI], unit)}。`;
 }
 
-/** 用规则生成一句话总结（不依赖大模型，离线可用；以后可以交给大模型润色） */
+/** 导览用的短总结，先说走势，再报最高点和最低点。 */
+export function briefSummary(d: Dataset, s: Stats = stats(d.values)): string {
+  const { values: v, unit: u } = d;
+  if (!v.length) return `${d.title}，暂时没有数据。`;
+  const intro = `刚才听到的是${d.title}。`;
+  if (s.maxI === s.minI) return `${intro}所有数值都是${quantity(v[0], u)}，没有变化。`;
+  const trend = d.type === 'line' ? `${trendOf(d, s)}。` : '';
+  return `${intro}${trend}${describeExtremes(d, s)}`;
+}
+
+/** 将走势、最值与明显变化组织成可以连续朗读的总结。 */
 export function summarize(d: Dataset, s: Stats = stats(d.values)): string {
   const { values: v, labels: L, unit: u } = d;
   const n = v.length;
@@ -144,47 +163,47 @@ export function summarize(d: Dataset, s: Stats = stats(d.values)): string {
 
   const { maxI, minI, bigI, big, peaks, volatility } = s;
   const range = v[maxI] - v[minI];
-  const head = `${d.title}，${typeName(d)}，共 ${n} 个数据点。`;
+  const head = `这是${d.title}的${typeName(d)}，共有${n}个数据点。`;
 
   // 全距为 0 说明所有数值相同：不能出现“下降”之类的趋势描述
   if (range <= 0) {
-    return `${head}所有数值都是 ${fmtCn(v[0])}${u}，没有变化。`;
+    return `${head}所有数值都是${quantity(v[0], u)}，没有变化。`;
   }
 
-  let out =
-    head +
-    `最高是${labelOf(L, maxI)}，${fmtCn(v[maxI])}${u}；最低是${labelOf(L, minI)}，${fmtCn(v[minI])}${u}。`;
+  let out = head;
 
   if (d.type === 'line') {
     const delta = v[n - 1] - v[0];
-    out += `${trendOf(d, s)}，从${labelOf(L, 0)}的${fmtCn(v[0])}${u}到${labelOf(L, n - 1)}的${fmtCn(v[n - 1])}${u}`;
+    out += `${trendOf(d, s)}。${labelOf(L, 0)}的数值是${quantity(v[0], u)}，到${labelOf(L, n - 1)}是${quantity(v[n - 1], u)}。`;
 
     if (v[0] !== 0) {
       const pct = Math.round((delta / Math.abs(v[0])) * 100);
-      if (pct === 0) out += '，和开始时基本一样';
-      else if (pct > 0) out += `，比开始时增长了 ${pct}%`;
-      else out += `，比开始时下降了 ${Math.abs(pct)}%`;
+      if (pct === 0) out += '终点和起点的数值基本一样。';
+      else out += `终点比起点${pct > 0 ? '增长' : '下降'}了百分之${Math.abs(pct)}。`;
     }
-    out += '。';
 
+    out += describeExtremes(d, s);
     if (bigI >= 0 && big !== 0) {
+      const changeUnit = isPercent(u) ? '个百分点' : u;
       out +=
-        `变化最大的一段是${labelOf(L, bigI)}到${labelOf(L, bigI + 1)}，` +
-        `${big > 0 ? '上升' : '下降'}了${fmtCn(Math.abs(big))}${u}。`;
+        `变化最大的一段是从${labelOf(L, bigI)}到${labelOf(L, bigI + 1)}。` +
+        `数值从${quantity(v[bigI], u)}${big > 0 ? '升' : '降'}到${quantity(v[bigI + 1], u)}，` +
+        `${big > 0 ? '上升' : '下降'}了${quantity(Math.abs(big), changeUnit)}。`;
     }
 
     out += describePeaks(peaks, L);
   } else {
+    out += describeExtremes(d, s);
     // 柱状图：普通“占合计百分之几”只在全部非负时成立；
     // 含负值时改用明确的净合计，避免“最高一项占 200%”这类误导
     const sum = v.reduce((a, b) => a + b, 0);
     const hasNegative = v.some((x) => x < 0);
     if (!hasNegative && sum > 0) {
-      out += `合计 ${fmtCn(sum)}${u}`;
-      if (v[maxI] > 0) out += `，最高一项占 ${Math.round((v[maxI] / sum) * 100)}%`;
+      out += `各项合计${quantity(sum, u)}`;
+      if (v[maxI] > 0) out += `，最高一项占${quantity(Math.round((v[maxI] / sum) * 100), '%')}`;
       out += '。';
     } else if (hasNegative) {
-      out += `含负值，净合计 ${fmtCn(sum)}${u}。`;
+      out += `图里有负值，净合计是${quantity(sum, u)}。`;
     }
   }
 
@@ -194,8 +213,9 @@ export function summarize(d: Dataset, s: Stats = stats(d.values)): string {
 
 /** 单个数据点的朗读文本 */
 export function pointText(d: Dataset, i: number, s: Stats = stats(d.values)): string {
-  let t = `${labelOf(d.labels, i)}，${fmtCn(d.values[i])}${d.unit}`;
-  if (i === s.maxI) t += '，最高点';
-  if (i === s.minI) t += '，最低点';
-  return t;
+  const point = `${labelOf(d.labels, i)}，${quantity(d.values[i], d.unit)}`;
+  if (s.maxI === s.minI) return point;
+  if (i === s.maxI) return `${point}，最高点`;
+  if (i === s.minI) return `${point}，最低点`;
+  return point;
 }

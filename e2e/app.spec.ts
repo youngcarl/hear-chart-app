@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** 跳过首次运行对话框，并关掉语音/参考音，让导览和表单测试稳定 */
-async function openApp(page: Page) {
-  await page.addInitScript(() => {
+/** 跳过首次运行对话框，默认关掉语音和参考音。 */
+async function openApp(page: Page, tts = false) {
+  await page.addInitScript((tts) => {
     localStorage.setItem(
       'hear-chart.settings.v1',
-      JSON.stringify({ tts: false, speed: 0.2, asked: true, refTone: false, lastChartId: null }),
+      JSON.stringify({ tts, speed: 0.2, asked: true, refTone: false, lastChartId: null }),
     );
-  });
+  }, tts);
   await page.goto('/');
 }
 
@@ -80,6 +80,89 @@ for (const activation of ['鼠标点击', '仅 click'] as const) {
     });
   }
 }
+
+test('导览总结和接下来的操作提示作为一段朗读', async ({ page }) => {
+  const spoken: string[] = [];
+  await page.exposeFunction('recordSpeech', (text: string) => {
+    if (text) spoken.push(text);
+  });
+  await page.addInitScript(() => {
+    window.speechSynthesis.speak = (utterance) => {
+      const recordSpeech = Reflect.get(window, 'recordSpeech') as (text: string) => Promise<void>;
+      void recordSpeech(utterance.text).then(() => {
+        utterance.dispatchEvent(new SpeechSynthesisEvent('end', { utterance }));
+      });
+    };
+  });
+  await openApp(page, true);
+
+  const tour = page.locator('.tour-btn');
+  await tour.click();
+  await expect(tour).toHaveText('停止体验');
+  await expect(tour).toHaveText('开始体验');
+
+  expect(spoken).toEqual([
+    '接下来请闭上眼睛，用耳朵读一张图。',
+    expect.stringMatching(/^刚才听到的是.*最高点.*最低点.*现在你自己试试，按右方向键。$/),
+  ]);
+  await expect(page.locator('.blind.on')).toHaveCount(0);
+});
+
+test('朗读声音优先展示常用候选，收起全部音色后保留当前选择', async ({ page }) => {
+  await page.addInitScript(() => {
+    const voices = [
+      { voiceURI: 'xiaoxiao', name: 'Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)', lang: 'zh-CN' },
+      { voiceURI: 'yunxi', name: 'Microsoft Yunxi Online (Natural) - Chinese (Mainland)', lang: 'zh-CN' },
+      { voiceURI: 'hsiaoyu', name: 'Microsoft HsiaoYu Online (Natural) - Chinese (Taiwanese Mandarin)', lang: 'zh-TW' },
+      { voiceURI: 'huihui', name: 'Microsoft Huihui', lang: 'zh-CN', localService: true },
+      { voiceURI: 'kangkang', name: 'Microsoft Kangkang', lang: 'zh-CN', localService: true },
+    ];
+    Object.defineProperty(window.speechSynthesis, 'getVoices', { value: () => voices });
+  });
+  await openApp(page, true);
+
+  const select = page.getByLabel('朗读声音');
+  const options = select.locator('option');
+  await expect(options).toHaveText(['自动 · 晓晓（在线）', '晓晓（在线）', '云希（在线）', 'HsiaoYu（台湾普通话，在线）']);
+  const expand = page.getByRole('button', { name: '显示全部音色' });
+  await expand.click();
+  await expect(expand).toHaveAttribute('aria-pressed', 'true');
+  await expect(options).toHaveCount(6);
+  await select.selectOption('huihui');
+  await expand.click();
+  await expect(select).toHaveValue('huihui');
+  await expect(options).toHaveCount(5);
+});
+
+test('没有候选音色时仍可选择设备提供的中文声音', async ({ page }) => {
+  await page.addInitScript(() => {
+    const voices = [
+      { voiceURI: 'mandarin', name: '设备普通话', lang: 'zh-CN', localService: true },
+      { voiceURI: 'cantonese', name: '设备粤语', lang: 'yue-HK', localService: true },
+    ];
+    Object.defineProperty(window.speechSynthesis, 'getVoices', { value: () => voices });
+  });
+  await openApp(page, true);
+
+  const select = page.getByLabel('朗读声音');
+  await expect(select.locator('option')).toHaveText(['自动 · 设备普通话', '设备普通话', '设备粤语']);
+  await select.selectOption('cantonese');
+  await expect(select).toHaveValue('cantonese');
+});
+
+test('逐点播报读出负百分比，S 总结读出起止值和百分点', async ({ page }) => {
+  await openApp(page);
+  await page.fill('#mUnit', '%');
+  await page.fill('#mData', '1月,50\n2月,-12.5\n3月,20');
+  await page.click('form button[type=submit]');
+
+  const chart = page.locator('.chart');
+  const live = page.locator('[aria-live="polite"]');
+  await chart.press('ArrowDown');
+  await expect(live).toHaveText('2月，负百分之12.5，最低点');
+  await chart.press('s');
+  await expect(live).toContainText('变化最大的一段是从1月到2月。数值从百分之50降到负百分之12.5，下降了62.5个百分点。');
+});
 
 test('图表聚焦时重复空格阻止默认行为且不切换播放，方向键仍可长按', async ({ page }) => {
   await openApp(page);

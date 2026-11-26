@@ -7,12 +7,12 @@ import {
   bindLive,
   cancelPendingSpeech,
   isWeChat,
-  probeVoiceSupport,
   say,
   sayAsync,
   scheduleSpeech,
   stopSpeech,
   unlockSpeech,
+  watchChineseVoices,
 } from './lib/speech';
 import { loadSettings, saveSettings, type Settings } from './lib/settings';
 import {
@@ -31,6 +31,7 @@ import {
   TOUR_ABORTED,
   TOUR_INTRO,
   TOUR_OUTRO,
+  VOICE_PREVIEW,
   WECHAT_NOTICE,
 } from './lib/strings';
 import { handleChartKey, handleGlobalKey } from './lib/keys';
@@ -54,7 +55,7 @@ export default function App() {
   const [blind, setBlind] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>('idle');
   const [tourRunning, setTourRunning] = useState(false);
-  const [voiceOk, setVoiceOk] = useState(true);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null);
   const [wechat] = useState(() => isWeChat());
 
   const sonifier = useRef<Sonifier | null>(null);
@@ -62,6 +63,7 @@ export default function App() {
   const chartRef = useRef<HTMLDivElement>(null);
   const blindExitRef = useRef<HTMLButtonElement>(null);
   const ttsRef = useRef(cfg.tts);
+  const voiceRef = useRef(cfg.voiceURI);
   const playToken = useRef(0);
   const playModeRef = useRef<PlayMode>('idle');
   const tourRef = useRef<AbortController | null>(null);
@@ -76,7 +78,7 @@ export default function App() {
   useEffect(() => {
     ttsRef.current = cfg.tts;
   }, [cfg.tts]);
-  const speak = useCallback((t: string) => say(t, ttsRef.current), []);
+  const speak = useCallback((t: string) => say(t, ttsRef.current, voiceRef.current), []);
 
   const updateCfg = useCallback((patch: Partial<Settings>) => {
     setCfg((prev) => {
@@ -95,7 +97,7 @@ export default function App() {
         cancelPendingSpeech();
         stopSpeech();
       }
-      say(next ? '浏览器语音已打开。' : '浏览器语音已关闭，只通过读屏软件朗读。', next);
+      say(next ? '浏览器语音已打开。' : '浏览器语音已关闭，只通过读屏软件朗读。', next, voiceRef.current);
     },
     [updateCfg],
   );
@@ -250,7 +252,7 @@ export default function App() {
     void (async () => {
       try {
         await runTour(ac.signal, [
-          () => sayAsync(TOUR_INTRO, cfg.tts),
+          () => sayAsync(TOUR_INTRO, cfg.tts, voiceRef.current),
           () => {
             setBlind(true);
             focusChart();
@@ -269,9 +271,8 @@ export default function App() {
                 false,
               );
             }),
-          () => sayAsync(briefSummary(d), cfg.tts),
+          () => sayAsync(`${briefSummary(d)}${TOUR_OUTRO}`, cfg.tts, voiceRef.current),
           () => setBlind(false),
-          () => sayAsync(TOUR_OUTRO, cfg.tts),
           () => {
             focusChart();
           },
@@ -308,7 +309,7 @@ export default function App() {
     if (announced.current === ds.id) return;
     announced.current = ds.id;
     // 读屏用户会通过 aria-describedby 听到短提示，不必再播一遍
-    if (cfg.tts) say(CHART_HINT(ds.title), true);
+    if (cfg.tts) say(CHART_HINT(ds.title), true, voiceRef.current);
   }, [cfg.tts, ds.id, ds.title, tourRunning]);
 
   const onChartKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -431,15 +432,7 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', stop, { capture: true });
   }, [tourRunning, abortTour]);
 
-  useEffect(() => {
-    let alive = true;
-    void probeVoiceSupport().then((ok) => {
-      if (alive) setVoiceOk(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  useEffect(() => watchChineseVoices(setVoices), []);
 
   useEffect(() => {
     const unlock = () => {
@@ -469,7 +462,7 @@ export default function App() {
           onChoose={(sr) => {
             ttsRef.current = !sr;
             updateCfg({ tts: !sr, asked: true });
-            say(sr ? '已设置为读屏模式，浏览器语音关闭。' : '已打开浏览器语音。', !sr);
+            say(sr ? '已设置为读屏模式，浏览器语音关闭。' : '已打开浏览器语音。', !sr, voiceRef.current);
             // 对话框关闭后把焦点交给图表，避免键盘用户从页面顶部重新 Tab
             window.setTimeout(() => focusChart(), 50);
           }}
@@ -497,7 +490,7 @@ export default function App() {
           {WECHAT_NOTICE}
         </div>
       )}
-      {!voiceOk && (
+      {voices?.length === 0 && (
         <div className="banner" role="status">
           {NO_VOICE_NOTICE}
         </div>
@@ -581,6 +574,14 @@ export default function App() {
           <SettingsPanel
             tts={cfg.tts}
             setTts={applyTts}
+            voices={voices ?? []}
+            voiceURI={cfg.voiceURI}
+            setVoiceURI={(voiceURI) => {
+              stopSpeech();
+              voiceRef.current = voiceURI;
+              updateCfg({ voiceURI });
+            }}
+            previewVoice={() => speak(VOICE_PREVIEW)}
             speed={cfg.speed}
             setSpeed={(v) => updateCfg({ speed: v })}
             refTone={cfg.refTone}

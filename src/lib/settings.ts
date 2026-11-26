@@ -1,6 +1,8 @@
 export interface Settings {
   /** 是否使用浏览器语音；用读屏软件时应关闭，避免读两遍 */
   tts: boolean;
+  /** 空字符串表示从设备可用的声音中自动选择。 */
+  voiceURI: string;
   /** 整条播放每个数据点的间隔（秒） */
   speed: number;
   /** 是否已经询问过用户是否使用读屏软件 */
@@ -19,6 +21,7 @@ export const SPEED_OPTIONS = [
 
 export const DEFAULT_SETTINGS: Settings = {
   tts: true,
+  voiceURI: '',
   speed: 0.32,
   asked: false,
   refTone: true,
@@ -38,6 +41,7 @@ export function loadSettings(): Settings {
     const saved = JSON.parse(raw) as Partial<Settings>;
     return {
       tts: typeof saved.tts === 'boolean' ? saved.tts : DEFAULT_SETTINGS.tts,
+      voiceURI: typeof saved.voiceURI === 'string' ? saved.voiceURI : DEFAULT_SETTINGS.voiceURI,
       speed: isSpeed(saved.speed) ? saved.speed : DEFAULT_SETTINGS.speed,
       asked: saved.asked === true,
       refTone: typeof saved.refTone === 'boolean' ? saved.refTone : DEFAULT_SETTINGS.refTone,

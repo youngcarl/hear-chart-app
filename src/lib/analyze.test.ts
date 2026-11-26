@@ -136,7 +136,7 @@ describe('stats', () => {
 describe('summarize', () => {
   it('所有数值相同时说明没有变化，绝不出现“下降”', () => {
     const text = summarize(ds([42, 42, 42, 42]));
-    expect(text).toContain('所有数值都是 42元，没有变化。');
+    expect(text).toContain('所有数值都是42元，没有变化。');
     expect(text).not.toContain('下降');
     expect(text).not.toContain('上升');
   });
@@ -159,25 +159,24 @@ describe('summarize', () => {
   });
 
   it('首值不为 0 时给出首尾变化百分比（四舍五入到整数）', () => {
-    expect(summarize(ds([100, 133]))).toContain('比开始时增长了 33%');
-    expect(summarize(ds([100, 50]))).toContain('比开始时下降了 50%');
-    expect(summarize(ds([100, 133.4]))).toContain('比开始时增长了 33%');
+    expect(summarize(ds([100, 133]))).toContain('终点比起点增长了百分之33');
+    expect(summarize(ds([100, 50]))).toContain('终点比起点下降了百分之50');
+    expect(summarize(ds([100, 133.4]))).toContain('终点比起点增长了百分之33');
   });
 
   it('首值为 0 时不强行算百分比', () => {
-    expect(summarize(ds([0, 50, 20]))).not.toContain('比开始时');
+    expect(summarize(ds([0, 50, 20]))).not.toContain('终点比起点');
   });
 
   it('高峰最多列 3 个，措辞自然', () => {
     const two = summarize(ds([10, 50, 10, 60, 10], 'line', ['一月', '二月', '三月', '四月', '五月']));
-    expect(two).toContain('有 2 个明显的高峰，分别在 二月 和 四月。');
+    expect(two).toContain('有2个明显的高峰，分别在二月和四月。');
 
     const one = summarize(ds([10, 50, 10, 5]));
-    expect(one).toContain('有 1 个明显的高峰，在 2月。');
+    expect(one).toContain('2月出现了一个明显的高峰。');
 
     const many = summarize(ds([10, 30, 10, 30, 10, 30, 10, 30, 10]));
-    expect(many).toContain('有 4 个明显的高峰');
-    expect(many).toContain('等');
+    expect(many).toContain('有4个明显的高峰，其中几个在2月、4月和6月。');
   });
 
   it('补充波动程度', () => {
@@ -188,36 +187,41 @@ describe('summarize', () => {
 
   it('柱状图输出合计与占比', () => {
     const text = summarize(ds([10, 20, 30], 'bar'));
-    expect(text).toContain('合计 60元');
-    expect(text).toContain('最高一项占 50%');
+    expect(text).toContain('各项合计60元');
+    expect(text).toContain('最高一项占百分之50');
   });
 
   it('柱状图全为负数时只报净合计，不报普通占比', () => {
     const text = summarize(ds([-5, -3, -2], 'bar'));
-    expect(text).toContain('含负值，净合计 负 10元');
-    expect(text).not.toContain('占 ');
+    expect(text).toContain('图里有负值，净合计是负10元');
+    expect(text).not.toContain('占');
     expect(text).not.toContain('-');
   });
 
   it('柱状图混合正负值时用净合计，不用普通占比', () => {
     const text = summarize(ds([-5, 10], 'bar'));
-    expect(text).toContain('含负值，净合计 5元');
+    expect(text).toContain('图里有负值，净合计是5元');
     expect(text).not.toContain('占');
 
     const zero = summarize(ds([-5, 5], 'bar'));
-    expect(zero).toContain('净合计 0元');
+    expect(zero).toContain('净合计是0元');
     expect(zero).not.toContain('占');
   });
 
   it('柱状图全零时说明没有变化', () => {
     const text = summarize(ds([0, 0, 0], 'bar'));
-    expect(text).toContain('所有数值都是 0元，没有变化');
+    expect(text).toContain('所有数值都是0元，没有变化');
     expect(text).not.toContain('占');
   });
 
   it('大数字用万 / 亿朗读', () => {
     const text = summarize(ds([1000, 125000]));
     expect(text).toContain('12.5万');
+  });
+
+  it('最大降幅带起止数值，百分比的绝对差用百分点', () => {
+    const text = summarize({ ...ds([20, 50, 12.5]), unit: '%' });
+    expect(text).toContain('变化最大的一段是从2月到3月。数值从百分之50降到百分之12.5，下降了37.5个百分点。');
   });
 });
 
@@ -227,6 +231,12 @@ describe('pointText', () => {
     expect(pointText(d, 0)).toBe('1月，10元，最低点');
     expect(pointText(d, 1)).toBe('2月，12.5万元，最高点');
     expect(pointText(d, 2)).toBe('3月，60元');
+  });
+
+  it('符号单位改成明确的读法，持平时只报当前数值', () => {
+    expect(pointText({ ...ds([-3.5, -3.5]), unit: '℃' }, 0)).toBe('1月，负3.5摄氏度');
+    expect(pointText({ ...ds([-12.5, 20]), unit: '%' }, 0)).toBe('1月，负百分之12.5，最低点');
+    expect(pointText({ ...ds([110, 110]), unit: 'kW' }, 1)).toBe('2月，110千瓦');
   });
 });
 
@@ -241,12 +251,12 @@ describe('trendOf / briefSummary', () => {
 
   it('短总结只讲最值和走向，适合导览朗读', () => {
     const text = briefSummary(ds([10, 30, 20]));
-    expect(text).toBe('测试图表，最高2月30元，最低1月10元。整体先升后降。');
+    expect(text).toBe('刚才听到的是测试图表。整体先升后降。最高点在2月，数值是30元。最低点在1月，数值是10元。');
     expect(text).not.toContain('变化最大');
   });
 
   it('柱状图不带走势描述', () => {
     const text = briefSummary(ds([10, 30, 20], 'bar'));
-    expect(text).toBe('测试图表，最高2月30元，最低1月10元。');
+    expect(text).toBe('刚才听到的是测试图表。最高点在2月，数值是30元。最低点在1月，数值是10元。');
   });
 });

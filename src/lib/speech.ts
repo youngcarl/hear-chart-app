@@ -44,30 +44,44 @@ function announce(text: string) {
   }, 30);
 }
 
-function makeUtterance(text: string): SpeechSynthesisUtterance {
-  const synth = window.speechSynthesis;
+function voicePriority(voice: SpeechSynthesisVoice): number {
+  const mainlandMandarin = /^(zh|cmn)[-_](CN|Hans)([-_]|$)/i.test(voice.lang);
+  const label = `${voice.name} ${voice.voiceURI}`;
+  const quality = /\bsiri\b/i.test(label) ? 20
+    : /natural|enhanced|premium|自然|增强|增強|高品质|高品質/i.test(label) ? 10 : 0;
+  return (mainlandMandarin ? 100 : 0) + quality + Number(voice.default === true);
+}
+
+function chineseVoices(): SpeechSynthesisVoice[] {
+  return (window.speechSynthesis?.getVoices() ?? [])
+    .filter((voice) => /^(zh|cmn|yue)([-_]|$)/i.test(voice.lang))
+    .sort((a, b) => voicePriority(b) - voicePriority(a));
+}
+
+function makeUtterance(text: string, voiceURI: string): SpeechSynthesisUtterance {
+  const voices = chineseVoices();
+  const voice = voices.find((item) => item.voiceURI === voiceURI) ?? voices[0];
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN';
-  u.rate = 1.15;
-  const voice = synth.getVoices().find((x) => /zh[-_](CN|Hans)/i.test(x.lang));
+  u.lang = voice?.lang ?? 'zh-CN';
+  u.rate = 1;
   if (voice) u.voice = voice;
   return u;
 }
 
-function speakNow(text: string) {
+function speakNow(text: string, voiceURI: string) {
   if (!('speechSynthesis' in window)) return;
   const synth = window.speechSynthesis;
   synth.cancel();
-  synth.speak(makeUtterance(text));
+  synth.speak(makeUtterance(text, voiceURI));
 }
 
-export function say(text: string, useTts: boolean) {
+export function say(text: string, useTts: boolean, voiceURI = '') {
   announce(text);
-  if (useTts) speakNow(text);
+  if (useTts) speakNow(text, voiceURI);
 }
 
 /** 朗读并等到结束（或估算的结束时间）；体验流程需要按顺序说话 */
-export function sayAsync(text: string, useTts: boolean): Promise<void> {
+export function sayAsync(text: string, useTts: boolean, voiceURI = ''): Promise<void> {
   announce(text);
   if (!useTts || !('speechSynthesis' in window)) {
     const wait = 600 + text.length * 140;
@@ -76,7 +90,7 @@ export function sayAsync(text: string, useTts: boolean): Promise<void> {
   return new Promise((resolve) => {
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = makeUtterance(text);
+    const u = makeUtterance(text, voiceURI);
     let done = false;
     const finish = () => {
       if (done) return;
@@ -100,23 +114,18 @@ export function unlockSpeech() {
   window.speechSynthesis.speak(u);
 }
 
-/** 检测是否有中文语音；最多等 1 秒让 voiceschanged 触发 */
-export function probeVoiceSupport(): Promise<boolean> {
-  if (!('speechSynthesis' in window)) return Promise.resolve(false);
+/** 浏览器可能在页面加载后才提供语音列表，系统安装新声音也会更新列表。 */
+export function watchChineseVoices(onVoices: (voices: SpeechSynthesisVoice[]) => void): () => void {
   const synth = window.speechSynthesis;
-  const hasZh = () => synth.getVoices().some((v) => /^zh/i.test(v.lang));
-  if (hasZh()) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const done = (ok: boolean) => {
-      window.clearTimeout(timer);
-      synth.onvoiceschanged = null;
-      resolve(ok);
-    };
-    const timer = window.setTimeout(() => done(hasZh()), 1000);
-    synth.onvoiceschanged = () => {
-      if (hasZh()) done(true);
-    };
-  });
+  const initial = chineseVoices();
+  if (!synth || initial.length > 0) onVoices(initial);
+  const refresh = () => onVoices(chineseVoices());
+  synth?.addEventListener('voiceschanged', refresh);
+  const timeout = initial.length === 0 ? window.setTimeout(refresh, 1000) : undefined;
+  return () => {
+    window.clearTimeout(timeout);
+    synth?.removeEventListener('voiceschanged', refresh);
+  };
 }
 
 export function isWeChat(): boolean {

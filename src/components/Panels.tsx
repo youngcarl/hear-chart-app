@@ -68,13 +68,38 @@ export function KeyHelp() {
 interface SettingsProps {
   tts: boolean;
   setTts: (v: boolean) => void;
+  voices: SpeechSynthesisVoice[];
+  voiceURI: string;
+  setVoiceURI: (voiceURI: string) => void;
+  previewVoice: () => void;
   speed: number;
   setSpeed: (v: number) => void;
   refTone: boolean;
   setRefTone: (v: boolean) => void;
 }
 
-export function SettingsPanel({ tts, setTts, speed, setSpeed, refTone, setRefTone }: SettingsProps) {
+const EDGE_VOICE_LABELS = new Map([
+  ['xiaoxiao', '晓晓（在线）'],
+  ['yunxi', '云希（在线）'],
+  ['hsiaoyu', 'HsiaoYu（台湾普通话，在线）'],
+]);
+
+function edgeVoiceLabel(voice: SpeechSynthesisVoice): string | undefined {
+  const name = /^Microsoft (\w+) Online \(Natural\)/i.exec(voice.name)?.[1];
+  return name ? EDGE_VOICE_LABELS.get(name.toLowerCase()) : undefined;
+}
+
+export function SettingsPanel({
+  tts, setTts, voices, voiceURI, setVoiceURI, previewVoice, speed, setSpeed, refTone, setRefTone,
+}: SettingsProps) {
+  const [showAllVoices, setShowAllVoices] = useState(false);
+  const selectedVoice = voices.find((voice) => voice.voiceURI === voiceURI);
+  const preferredVoices = voices.filter((voice) => edgeVoiceLabel(voice));
+  const shortlist = preferredVoices.length ? preferredVoices : voices.slice(0, 3);
+  const compactVoices = selectedVoice && !shortlist.includes(selectedVoice)
+    ? [...shortlist, selectedVoice]
+    : shortlist;
+  const displayedVoices = showAllVoices ? voices : compactVoices;
   return (
     <div className="box">
       <h2>设置</h2>
@@ -82,6 +107,27 @@ export function SettingsPanel({ tts, setTts, speed, setSpeed, refTone, setRefTon
         <input type="checkbox" checked={tts} onChange={(e) => setTts(e.target.checked)} />
         浏览器语音朗读（用读屏软件时请关掉）
       </label>
+      {tts && voices.length > 0 && (
+        <>
+          <label htmlFor="tts-voice">朗读声音</label>
+          <select id="tts-voice" value={selectedVoice?.voiceURI ?? ''} onChange={(e) => setVoiceURI(e.target.value)}>
+            <option value="">自动 · {edgeVoiceLabel(voices[0]) ?? voices[0].name}</option>
+            {displayedVoices.map((voice) => (
+              <option key={voice.voiceURI} value={voice.voiceURI}>
+                {edgeVoiceLabel(voice) ?? voice.name}
+              </option>
+            ))}
+          </select>
+          <div className="ctrl">
+            <button type="button" onClick={previewVoice}>试听朗读</button>
+            {(showAllVoices || voices.length > compactVoices.length) && (
+              <button type="button" aria-pressed={showAllVoices} onClick={() => setShowAllVoices(!showAllVoices)}>
+                显示全部音色
+              </button>
+            )}
+          </div>
+        </>
+      )}
       <label className="check">
         <input type="checkbox" checked={refTone} onChange={(e) => setRefTone(e.target.checked)} />
         播放前先听最低音和最高音
