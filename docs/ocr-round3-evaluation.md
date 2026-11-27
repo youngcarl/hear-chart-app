@@ -1,5 +1,7 @@
 # 第三轮：减少高置信度误读（2026-11-26）
 
+> 第四轮已修复小字号小数点漏读，见 [第四轮小数点评估](ocr-round4-evaluation.md)。本文保留第三轮的结果与权重说明。
+
 本轮先看原图和切出的字形，再决定改切分还是重训；两套开发基准同一批图前后对照。基线是第二轮交接版本，结果保存在 `test-data/results/round3-baseline.json` 与 `round3-independent-baseline.json`；本轮结果在 `round3-final.json` 与 `round3-independent-final.json`。
 
 ## 结论

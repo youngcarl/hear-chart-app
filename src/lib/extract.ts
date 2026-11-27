@@ -1,5 +1,6 @@
 import { readLabeledBarsDetailed, type ExtractedBar, type OcrRun, type TextRead } from './chartOcr';
 import { assessLabels, isPlaceholderLabel } from './labels';
+import { compareValueReadings } from './valueConflict';
 
 export const IMAGE_TYPES = 'image/png,image/jpeg,image/webp';
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -93,7 +94,7 @@ export async function recognizeBitmap(bitmap: ImageBitmap): Promise<BitmapOcrRes
   }
 
   const labelScores: Array<number | null> = [];
-  const valueReviews: Array<{ needsReview: boolean; reason: 'low-score' | 'conflict' | null; candidate: number | null }> = [];
+  const valueReviews: Array<{ needsReview: boolean; reason: 'low-score' | 'conflict' | 'decimal-conflict' | 'decimal' | null; candidate: number | null }> = [];
   const labelCandidates: Array<string | null> = [];
   run.rows.forEach((row, i) => {
     const firstRow = firstRun.rows[i];
@@ -103,14 +104,24 @@ export async function recognizeBitmap(bitmap: ImageBitmap): Promise<BitmapOcrRes
     const firstValue = firstRow?.value ?? null;
     const secondValue = secondRow?.value ?? null;
     const valueFromRetry = firstValue === null && row.value !== null;
-    const valueScore = minDigitScore((valueFromRetry ? secondItem : firstItem)?.value);
-    const valueConflict = firstValue !== null && secondValue !== null &&
-      Math.abs(firstValue - secondValue) > 1e-9;
+    const valueRead = (valueFromRetry ? secondItem : firstItem)?.value;
+    const valueScore = minDigitScore(valueRead);
+    const comparison = compareValueReadings(
+      { value: firstValue, text: firstItem?.value?.text ?? null },
+      { value: secondValue, text: secondItem?.value?.text ?? null },
+    );
     const lowScore = valueScore !== null && valueScore < VALUE_REVIEW_SCORE;
+    const dotAmbiguous = Boolean(valueRead?.dotAmbiguous);
+    const dotCandidate = valueRead?.dotCandidate ? Number(valueRead.dotCandidate) : null;
     valueReviews.push({
-      needsReview: row.value !== null && (valueConflict || lowScore),
-      reason: row.value === null ? null : valueConflict ? 'conflict' : (lowScore ? 'low-score' : null),
-      candidate: row.value !== null && valueConflict ? secondValue : null,
+      needsReview: row.value !== null && (comparison.conflict || dotAmbiguous || lowScore),
+      reason: row.value === null
+        ? null
+        : comparison.reason ?? (dotAmbiguous ? 'decimal' : (lowScore ? 'low-score' : null)),
+      candidate: row.value === null
+        ? null
+        : comparison.conflict ? comparison.candidate
+          : dotAmbiguous && Number.isFinite(dotCandidate) ? dotCandidate : null,
     });
 
     const firstLabel = firstRow?.label ?? '';

@@ -15,7 +15,8 @@
     "eval:ocr": "node scripts/eval-chart-ocr.mjs",
     "report:ocr": "node scripts/report-eval.mjs",
     "compare:round2": "node scripts/compare-round2.mjs",
-    "compare:round3": "node scripts/compare-round3.mjs"
+    "compare:round3": "node scripts/compare-round3.mjs",
+    "compare:round4": "node scripts/compare-round4.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

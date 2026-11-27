@@ -1,17 +1,24 @@
 # 验证记录
 
-日期：2026-11-18。本页区分实际运行结果与尚未执行的验收。
+日期：2026-11-18（第五轮更新：2026-11-27）。本页区分实际运行结果与尚未执行的验收。
 
 ## 本地执行通过
 
 | 检查 | 结果 |
 | --- | --- |
 | Node.js / npm | v24.22.1 / 随 Node 附带版本 |
-| npm test | 5 个测试文件、99 项测试全部通过（parse 28、analyze 35、sonify 17、speech 5、keys 14） |
-| npm run test:e2e | 6 项 Playwright 测试在真实 Chrome 中通过（表头选择 2 项、导览停止 3 项、长按快捷键 1 项） |
+| npm test | 8 个测试文件、133 项测试全部通过（parse 28、analyze 35、sonify 17、speech 5、keys 20、labels 13、chartOcr 7、valueConflict 8） |
+| npm run test:e2e | 17 项 Playwright 测试在真实 Chrome 中通过（表头 2、截图识别/核对 5、导览停止 3、长按 1、闭眼 Esc 6） |
 | npm run build | 成功；TypeScript 严格检查及 Vite 7.3.8 生产构建通过 |
-| 生产打包 | 42 个模块；JS 253.65 kB（gzip 81.97 kB），CSS 5.40 kB（gzip 1.88 kB） |
+| 生产打包 | 48 个模块；入口 JS 273.15 kB（gzip 89.66 kB），模型 110.72 kB（gzip 37.59 kB），CSS 6.15 kB（gzip 2.09 kB） |
 | CI | GitHub Actions 工作流执行 `npm ci` → `npm test` → `npm run build` → `npm run test:e2e`；实际运行结果以 GitHub 记录为准 |
+
+## 第五轮修复验证（2026-11-27，小数点冲突）
+
+- **67 张回归**：第三轮官方权重 + 第五轮代码；旧 43 张柱值 240/0/30、新 dev 64/4/12、新 blind 76/0/4。与第四轮官方结果逐图比较 `values`、`labels`、复核/候选字段，0 处差异；16 个值提示原样保留（`decimal` 2、`low-score` 11、`conflict` 3），新增提示 0、新增误提示 0。
+- **三种方向**：合成的 6525/65.25 与 1.23/12.3 都标记为 `decimal-conflict`，保留原尺寸可编辑值并给出放大候选；合成的 65.25/6525 不新增冲突，保留原读数。真实 dev-04 第 2 柱 65.25、dev-10 第 2 柱 43.25、dev-12 第 3 柱 70.5 正确且无新提示；`excel-dev-a-0.6x` 第 1 柱仍为 12、候选 1.2。
+- **真实复盘**：`node round5-review/retry-dot-probe.mjs` 输出 12 处“只差小数点”的两次读数，全部是原尺寸带点、放大丢点，最终采用原尺寸读数；其中 11 处正确。dev-12 第 2 柱 119.25/11925（答案 118.25）是 8→9 的数字分类问题，单独记录。
+- 复跑：`npm test`（133）、`npm run test:e2e`（17）、`npm run build`（通过）；四条评估命令见 [第五轮评估](ocr-round5-evaluation.md#执行结果)。
 
 ## 最新修复验证（2026-11-18，显式校验与停止语义）
 

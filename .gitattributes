@@ -7,6 +7,9 @@
 # Preserve the recorded checksums of generated model weights on every checkout.
 src/data/chart-digit-model.json binary !eol
 test-data/models/chart-digit-model-*.json binary !eol
+round4-audit/candidate-warm.json binary !eol
 
 # Keep generated per-image traces out of source review diffs.
 test-data/results/*.json -diff linguist-generated=true
+round4-audit/results/*.json -diff linguist-generated=true
+round5-review/results/*.json -diff linguist-generated=true

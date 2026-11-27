@@ -1,0 +1,344 @@
+{
+  "charts": [
+    {
+      "id": "blind-01",
+      "group": "blind-01",
+      "file": "round4-audit/images/blind-01.png",
+      "axis": [
+        "037",
+        "183",
+        "174",
+        "022",
+        "162",
+        "156",
+        "018",
+        "059"
+      ],
+      "values": [
+        113,
+        43.25,
+        47.5,
+        91.75,
+        64,
+        117,
+        105.25,
+        96.5
+      ],
+      "expect": "values",
+      "font": "malgun.ttf",
+      "fontPx": 16,
+      "scale": 0.87,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-02",
+      "group": "blind-02",
+      "file": "round4-audit/images/blind-02.jpg",
+      "axis": [
+        "2003",
+        "2024",
+        "2008",
+        "2013",
+        "1997"
+      ],
+      "values": [
+        134,
+        121.25,
+        111.5,
+        108.75,
+        107
+      ],
+      "expect": "values",
+      "font": "ROCK.TTF",
+      "fontPx": 13,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-03",
+      "group": "blind-03",
+      "file": "round4-audit/images/blind-03.png",
+      "axis": [
+        "26",
+        "6",
+        "8",
+        "8",
+        "10",
+        "22",
+        "8",
+        "19",
+        "7"
+      ],
+      "values": [
+        97,
+        100.25,
+        99.5,
+        80.75,
+        132,
+        99,
+        58.25,
+        132.5,
+        119.75
+      ],
+      "expect": "values",
+      "font": "constan.ttf",
+      "fontPx": 19,
+      "scale": 0.81,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-04",
+      "group": "blind-04",
+      "file": "round4-audit/images/blind-04.webp",
+      "axis": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "values": [
+        87,
+        57.25,
+        44.5,
+        116.75,
+        63
+      ],
+      "expect": "values",
+      "font": "Candara.ttf",
+      "fontPx": 14,
+      "scale": 0.9,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-05",
+      "group": "blind-05",
+      "file": "round4-audit/images/blind-05.png",
+      "axis": [
+        "2004",
+        "2005",
+        "2006",
+        "2008",
+        "2009",
+        "2010",
+        "2012"
+      ],
+      "values": [
+        105,
+        127.25,
+        73.5,
+        74.75,
+        129,
+        39,
+        44.25
+      ],
+      "expect": "values",
+      "font": "tahomabd.ttf",
+      "fontPx": 13,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-06",
+      "group": "blind-06",
+      "file": "round4-audit/images/blind-06.jpg",
+      "axis": [
+        "112",
+        "035",
+        "102",
+        "108",
+        "099",
+        "015"
+      ],
+      "values": [
+        2085,
+        2272.25,
+        1555.5,
+        1573.75,
+        1737,
+        1935
+      ],
+      "expect": "values",
+      "font": "BOOKOS.TTF",
+      "fontPx": 17,
+      "scale": 0.8,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-07",
+      "group": "blind-07",
+      "file": "round4-audit/images/blind-07.png",
+      "axis": [
+        "2023",
+        "2005",
+        "2006",
+        "1996",
+        "2014",
+        "1997",
+        "2002",
+        "2025"
+      ],
+      "values": [
+        130,
+        133.25,
+        105.5,
+        106.75,
+        94,
+        69,
+        118.25,
+        66.5
+      ],
+      "expect": "values",
+      "font": "msyh.ttc",
+      "fontPx": 15,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-08",
+      "group": "blind-08",
+      "file": "round4-audit/images/blind-08.webp",
+      "axis": [
+        "11",
+        "27",
+        "17",
+        "4",
+        "23"
+      ],
+      "values": [
+        83,
+        65.25,
+        50.5,
+        58.75,
+        93
+      ],
+      "expect": "values",
+      "font": "Dengl.ttf",
+      "fontPx": 14,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-09",
+      "group": "blind-09",
+      "file": "round4-audit/images/blind-09.png",
+      "axis": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "values": [
+        73,
+        58.25,
+        47.5,
+        48.75,
+        78,
+        101,
+        80.25,
+        133.5,
+        90.75
+      ],
+      "expect": "values",
+      "font": "segoeuib.ttf",
+      "fontPx": 16,
+      "scale": 0.77,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-10",
+      "group": "blind-10",
+      "file": "round4-audit/images/blind-10.jpg",
+      "axis": [
+        "2004",
+        "2005",
+        "2006",
+        "2008",
+        "2009"
+      ],
+      "values": [
+        85,
+        131.25,
+        49.5,
+        66.75,
+        108
+      ],
+      "expect": "values",
+      "font": "cambriab.ttf",
+      "fontPx": 15,
+      "scale": 0.93,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-11",
+      "group": "blind-11",
+      "file": "round4-audit/images/blind-11.png",
+      "axis": [
+        "023",
+        "120",
+        "075",
+        "016",
+        "090",
+        "025",
+        "030"
+      ],
+      "values": [
+        55,
+        61.25,
+        41.5,
+        48.75,
+        103,
+        129,
+        37.25
+      ],
+      "expect": "values",
+      "font": "GARA.TTF",
+      "fontPx": 16,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    },
+    {
+      "id": "blind-12",
+      "group": "blind-12",
+      "file": "round4-audit/images/blind-12.jpg",
+      "axis": [
+        "2022",
+        "2018",
+        "2014",
+        "1998",
+        "2020",
+        "1996"
+      ],
+      "values": [
+        1063,
+        892.25,
+        1833.5,
+        1076.75,
+        2023,
+        2039
+      ],
+      "expect": "values",
+      "font": "framd.ttf",
+      "fontPx": 13,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "blind"
+    }
+  ]
+}

@@ -120,10 +120,14 @@ export function ImageImport({ onCreate }: { onCreate: (data: Dataset) => void })
   };
 
   const valueHint = (row: DraftRow) => {
-    const base = row.valueReviewReason === 'conflict'
-      ? '原尺寸与放大重试读数不一致，请核对'
-      : '字模把握不足，请核对';
-    return row.valueCandidate !== null ? `${base}；放大重试读到 ${row.valueCandidate}` : base;
+    const base = row.valueReviewReason === 'decimal-conflict'
+      ? '两次读数的小数点位置不同，请核对'
+      : row.valueReviewReason === 'conflict'
+        ? '原尺寸与放大重试读数不一致，请核对'
+        : row.valueReviewReason === 'decimal'
+          ? '小数点可能遗漏，请核对'
+          : '字模把握不足，请核对';
+    return row.valueCandidate !== null ? `${base}；候选 ${row.valueCandidate}` : base;
   };
 
   const submit = (event: FormEvent) => {

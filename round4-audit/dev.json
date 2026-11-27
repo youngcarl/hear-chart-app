@@ -1,0 +1,344 @@
+{
+  "charts": [
+    {
+      "id": "dev-01",
+      "group": "dev-01",
+      "file": "round4-audit/images/dev-01.png",
+      "axis": [
+        "2004",
+        "2005",
+        "2006",
+        "2008",
+        "2009"
+      ],
+      "values": [
+        128,
+        113.25,
+        131.5,
+        100.75,
+        66
+      ],
+      "expect": "values",
+      "font": "georgia.ttf",
+      "fontPx": 14,
+      "scale": 0.8,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-02",
+      "group": "dev-02",
+      "file": "round4-audit/images/dev-02.jpg",
+      "axis": [
+        "150",
+        "057",
+        "037",
+        "189",
+        "117",
+        "019",
+        "132"
+      ],
+      "values": [
+        82,
+        116.25,
+        119.5,
+        68.75,
+        112,
+        85,
+        125.25
+      ],
+      "expect": "values",
+      "font": "FRAMDCN.TTF",
+      "fontPx": 13,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-03",
+      "group": "dev-03",
+      "file": "round4-audit/images/dev-03.png",
+      "axis": [
+        "1997",
+        "2002",
+        "2004",
+        "1999",
+        "2023",
+        "2013"
+      ],
+      "values": [
+        1100,
+        1469.25,
+        1493.5,
+        1840.75,
+        2052,
+        1688
+      ],
+      "expect": "values",
+      "font": "calibrib.ttf",
+      "fontPx": 15,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-04",
+      "group": "dev-04",
+      "file": "round4-audit/images/dev-04.jpg",
+      "axis": [
+        "3",
+        "6",
+        "3",
+        "6",
+        "18",
+        "3",
+        "16",
+        "16"
+      ],
+      "values": [
+        71,
+        65.25,
+        45.5,
+        123.75,
+        78,
+        120,
+        124.25,
+        135.5
+      ],
+      "expect": "values",
+      "font": "Deng.ttf",
+      "fontPx": 17,
+      "scale": 0.84,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-05",
+      "group": "dev-05",
+      "file": "round4-audit/images/dev-05.png",
+      "axis": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "values": [
+        59,
+        123.25,
+        116.5,
+        37.75,
+        51
+      ],
+      "expect": "values",
+      "font": "GOTHICB.TTF",
+      "fontPx": 16,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-06",
+      "group": "dev-06",
+      "file": "round4-audit/images/dev-06.webp",
+      "axis": [
+        "2004",
+        "2005",
+        "2006",
+        "2008",
+        "2009",
+        "2010",
+        "2012",
+        "2013",
+        "2014"
+      ],
+      "values": [
+        66,
+        95.25,
+        106.5,
+        102.75,
+        132,
+        63,
+        81.25,
+        89.5,
+        95.75
+      ],
+      "expect": "values",
+      "font": "segoeuisl.ttf",
+      "fontPx": 13,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-07",
+      "group": "dev-07",
+      "file": "round4-audit/images/dev-07.png",
+      "axis": [
+        "126",
+        "154",
+        "161",
+        "065",
+        "016"
+      ],
+      "values": [
+        135,
+        113.25,
+        55.5,
+        55.75,
+        72
+      ],
+      "expect": "values",
+      "font": "ariali.ttf",
+      "fontPx": 17,
+      "scale": 0.77,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-08",
+      "group": "dev-08",
+      "file": "round4-audit/images/dev-08.jpg",
+      "axis": [
+        "2001",
+        "2006",
+        "2004",
+        "2014",
+        "1994",
+        "2008",
+        "2005"
+      ],
+      "values": [
+        81,
+        104.25,
+        108.5,
+        51.75,
+        133,
+        54,
+        105.25
+      ],
+      "expect": "values",
+      "font": "corbelb.ttf",
+      "fontPx": 14,
+      "scale": 0.9,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-09",
+      "group": "dev-09",
+      "file": "round4-audit/images/dev-09.webp",
+      "axis": [
+        "8",
+        "15",
+        "13",
+        "15",
+        "25",
+        "23"
+      ],
+      "values": [
+        1607,
+        1186.25,
+        1824.5,
+        1135.75,
+        1775,
+        918
+      ],
+      "expect": "values",
+      "font": "bahnschrift.ttf",
+      "fontPx": 14,
+      "scale": 0.82,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-10",
+      "group": "dev-10",
+      "file": "round4-audit/images/dev-10.png",
+      "axis": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "values": [
+        119,
+        43.25,
+        103.5,
+        79.75,
+        60,
+        63,
+        66.25,
+        130.5
+      ],
+      "expect": "values",
+      "font": "ARIALN.TTF",
+      "fontPx": 14,
+      "scale": 0.8,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-11",
+      "group": "dev-11",
+      "file": "round4-audit/images/dev-11.jpg",
+      "axis": [
+        "2004",
+        "2005",
+        "2006",
+        "2008",
+        "2009"
+      ],
+      "values": [
+        101,
+        97.25,
+        79.5,
+        102.75,
+        124
+      ],
+      "expect": "values",
+      "font": "georgia.ttf",
+      "fontPx": 23,
+      "scale": 1,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    },
+    {
+      "id": "dev-12",
+      "group": "dev-12",
+      "file": "round4-audit/images/dev-12.png",
+      "axis": [
+        "094",
+        "029",
+        "186",
+        "052",
+        "088",
+        "174",
+        "083",
+        "087",
+        "180"
+      ],
+      "values": [
+        59,
+        118.25,
+        70.5,
+        95.75,
+        47,
+        58,
+        126.25,
+        41.5,
+        128.75
+      ],
+      "expect": "values",
+      "font": "Deng.ttf",
+      "fontPx": 12,
+      "scale": 0.9,
+      "source": "Pillow independent chart export",
+      "split": "dev"
+    }
+  ]
+}

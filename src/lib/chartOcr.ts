@@ -17,7 +17,7 @@ interface DigitModel {
   b2: number[];
 }
 
-export type ValueReviewReason = 'low-score' | 'conflict';
+export type ValueReviewReason = 'low-score' | 'conflict' | 'decimal-conflict' | 'decimal';
 
 export interface ExtractedBar {
   label: string;
@@ -48,6 +48,8 @@ export interface TextRead {
   reason: TextFailure | null;
   band: { top: number; bottom: number } | null;
   glyphs: GlyphDebug[];
+  dotAmbiguous?: boolean;
+  dotCandidate?: string | null;
 }
 
 export interface BarDebug {
@@ -192,6 +194,70 @@ function runs(from: number, to: number, occupied: (position: number) => boolean)
     start = i + 1;
   }
   return result;
+}
+
+export interface DotEvidence {
+  index: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Find a faint decimal point that fell below the normal glyph threshold: a
+ * small blob sitting on the baseline inside a gap between two digits, with the
+ * gap ink concentrated at the bottom. Requires normal-size digits and at least
+ * a two-pixel gap so integer gaps and tiny 0.6x labels are not given a dot.
+ */
+export function findDecimalDots(
+  boxes: Box[],
+  band: { top: number; bottom: number },
+  inkAt: (x: number, y: number) => number,
+): DotEvidence[] {
+  if (boxes.length < 2 || band.bottom - band.top < 8) return [];
+  const heights = boxes.map((box) => box.bottom - box.top).sort((a, b) => a - b);
+  if (heights[Math.floor(heights.length / 2)] < 8) return [];
+  const dots: DotEvidence[] = [];
+  for (let i = 0; i < boxes.length - 1; i++) {
+    const left = boxes[i].right, right = boxes[i + 1].left;
+    if (right - left < 2) continue;
+    let bottomMax = 0, bottomSum = 0, total = 0, strongColumns = 0, strongLeft = -1, strongRight = -1;
+    for (let x = left; x < right; x++) {
+      let columnBottom = 0;
+      for (let y = band.top; y < band.bottom; y++) {
+        const ink = inkAt(x, y);
+        total += ink;
+        if (y >= band.bottom - 2) {
+          bottomSum += ink;
+          columnBottom = Math.max(columnBottom, ink);
+        }
+      }
+      if (columnBottom >= 60) {
+        strongColumns++;
+        if (strongLeft < 0) strongLeft = x;
+        strongRight = x + 1;
+      }
+      bottomMax = Math.max(bottomMax, columnBottom);
+    }
+    if (total <= 0 || bottomMax < 60 || bottomSum < total * 0.5 || strongColumns < 1 || strongColumns > 2) continue;
+    let top = band.bottom, bottom = band.top;
+    for (let y = Math.max(band.top, band.bottom - 3); y < band.bottom; y++) {
+      for (let x = left; x < right; x++) {
+        if (inkAt(x, y) < 40) continue;
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+      }
+    }
+    dots.push({
+      index: i,
+      left: strongLeft,
+      right: strongRight,
+      top: top < bottom ? top : band.bottom - 2,
+      bottom: bottom > top ? bottom : band.bottom,
+    });
+  }
+  return dots;
 }
 
 function readTextBand(ink: Uint8Array, stride: number, window: Box, center: number, model: DigitModel, above: boolean): TextRead {
@@ -370,7 +436,35 @@ function readTextBand(ink: Uint8Array, stride: number, window: Box, center: numb
       text += String(digit);
     }
     if (!/^\d+(?:\.\d+)?$/.test(text)) return { result: fail('format', bandBox, glyphDebug), bad: null };
-    return { result: { text, reason: null, band: bandBox, glyphs: glyphDebug }, bad: null };
+    let finalText = text;
+    let dotAmbiguous = false;
+    let dotCandidate: string | null = null;
+    if (above && /^\d+$/.test(text)) {
+      const dots = findDecimalDots(list, bandBox, inkAt);
+      if (dots.length === 1) {
+        const dotted = `${text.slice(0, dots[0].index + 1)}.${text.slice(dots[0].index + 1)}`;
+        glyphDebug.push({
+          left: dots[0].left,
+          right: dots[0].right,
+          top: dots[0].top,
+          bottom: dots[0].bottom,
+          kind: 'point',
+          digit: null,
+          score: null,
+        });
+        if (text.length >= 3) finalText = dotted;
+        else {
+          dotAmbiguous = true;
+          dotCandidate = dotted;
+        }
+      } else if (dots.length > 1) {
+        dotAmbiguous = true;
+      }
+    }
+    return {
+      result: { text: finalText, reason: null, band: bandBox, glyphs: glyphDebug, dotAmbiguous, dotCandidate },
+      bad: null,
+    };
   };
 
   return readBoxes(finalBoxes).result;
