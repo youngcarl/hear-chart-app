@@ -17,7 +17,7 @@ interface DigitModel {
   b2: number[];
 }
 
-export type ValueReviewReason = 'low-score' | 'conflict' | 'decimal-conflict' | 'decimal';
+export type ValueReviewReason = 'low-score' | 'conflict' | 'decimal-conflict' | 'decimal' | 'model-disagreement' | 'height-conflict';
 
 export interface ExtractedBar {
   label: string;
@@ -41,6 +41,8 @@ export interface GlyphDebug {
   kind: 'digit' | 'point';
   digit: number | null;
   score: number | null;
+  verifierDigit?: number;
+  verifierScore?: number;
 }
 
 export interface TextRead {
@@ -75,6 +77,8 @@ export interface OcrRun {
 }
 
 const midpoint = (box: Box) => Math.round((box.left + box.right) / 2);
+const INCOMPLETE_BARS = '发现可能遗漏的柱子或反向柱。请改用粘贴数据，确保每项都被保留。';
+const AMBIGUOUS_DIRECTION = '柱子等高或接近等高，无法判断柱子方向。请改用粘贴数据。';
 const NO_BARS = '没有找到可识别的一组柱子。请裁剪到一张浅底、纯色、单系列柱状图。';
 // Ink is 255 - luminance. 107 isolates label strokes from light grid lines;
 // faint anti-aliased edges just below it extend a glyph by up to one column.
@@ -93,6 +97,7 @@ function findBars({ width, height, data }: ImageData, debug?: OcrDebug): Box[] {
   }
 
   const candidates: Box[] = [];
+  const shortCandidates: Box[] = [];
   const queue = new Int32Array(mask.length);
   let size = 0;
   const visit = (pixel: number) => {
@@ -119,8 +124,10 @@ function findBars({ width, height, data }: ImageData, debug?: OcrDebug): Box[] {
       if (y + 1 < height) visit(pixel + width);
     }
     const w = right - left, h = bottom - top;
-    if (w >= 9 && h >= 8 && w <= width / 3 && size >= w * h * 0.85) {
-      candidates.push({ left, right, top, bottom });
+    if (w >= 9 && w <= width / 3 && size >= w * h * 0.85) {
+      const box = { left, right, top, bottom };
+      if (h >= 8) candidates.push(box);
+      else shortCandidates.push(box);
     }
   }
 
@@ -136,6 +143,11 @@ function findBars({ width, height, data }: ImageData, debug?: OcrDebug): Box[] {
   const aligned = groups.filter((group) => group.length >= 2);
   if (aligned.length !== 1 || aligned[0].length > 24) throw new Error(NO_BARS);
   const bars = aligned[0].sort((a, b) => a.left - b.left);
+  // An equal-length subset of downward bars can look like an upward chart.
+  // If both ends align, neither end proves which is the zero baseline.
+  if (Math.max(...bars.map((bar) => bar.top)) - Math.min(...bars.map((bar) => bar.top)) <= 3) {
+    throw new Error(AMBIGUOUS_DIRECTION);
+  }
   const widths = bars.map((bar) => bar.right - bar.left);
   if (Math.max(...widths) > Math.min(...widths) * 1.35 ||
       bars.some((bar, i) => i > 0 && bar.left <= bars[i - 1].right)) {
@@ -152,6 +164,20 @@ function findBars({ width, height, data }: ImageData, debug?: OcrDebug): Box[] {
         throw new Error('检测到多种柱形填色。请上传单系列、同色的柱状图。');
       }
     }
+  }
+  // A compatible rectangle touching the baseline may be a very short
+  // positive bar or a negative bar. Do not return a positive-only subset.
+  const baseline = bars[0].bottom;
+  const medianWidth = widths.sort((a, b) => a - b)[Math.floor(widths.length / 2)];
+  const looksOmitted = (box: Box, short: boolean) => {
+    const boxWidth = box.right - box.left;
+    if (boxWidth < medianWidth * 0.8 || boxWidth > medianWidth * 1.25 ||
+        bars.some((bar) => box.left < bar.right && box.right > bar.left)) return false;
+    return Math.abs(box.top - baseline) <= 3 || (short && Math.abs(box.bottom - baseline) <= 3);
+  };
+  if (candidates.some((box) => !bars.includes(box) && looksOmitted(box, false)) ||
+      shortCandidates.some((box) => looksOmitted(box, true))) {
+    throw new Error(INCOMPLETE_BARS);
   }
   return bars;
 }
@@ -260,7 +286,7 @@ export function findDecimalDots(
   return dots;
 }
 
-function readTextBand(ink: Uint8Array, stride: number, window: Box, center: number, model: DigitModel, above: boolean): TextRead {
+function readTextBand(ink: Uint8Array, stride: number, window: Box, center: number, model: DigitModel, above: boolean, verifier?: DigitModel): TextRead {
   const fail = (reason: TextFailure, band: { top: number; bottom: number } | null = null, glyphs: GlyphDebug[] = []): TextRead =>
     ({ text: null, reason, band, glyphs });
   const gridRows = new Set<number>();
@@ -431,7 +457,11 @@ function readTextBand(ink: Uint8Array, stride: number, window: Box, center: numb
         return { result: fail('glyph-shape', bandBox, glyphDebug), bad: box };
       }
       const { digit, score } = digitScore(inkAt, box, model);
-      glyphDebug.push({ ...box, kind: 'digit', digit, score });
+      const check = verifier ? digitScore(inkAt, box, verifier) : null;
+      glyphDebug.push({
+        ...box, kind: 'digit', digit, score,
+        ...(check && { verifierDigit: check.digit, verifierScore: check.score }),
+      });
       if (score < MIN_DIGIT_SCORE) return { result: fail('low-score', bandBox, glyphDebug), bad: box };
       text += String(digit);
     }
@@ -452,11 +482,13 @@ function readTextBand(ink: Uint8Array, stride: number, window: Box, center: numb
           digit: null,
           score: null,
         });
-        if (text.length >= 3) finalText = dotted;
-        else {
-          dotAmbiguous = true;
-          dotCandidate = dotted;
-        }
+        // Faint ink may be a decimal or blur between integer glyphs. This is
+        // inferred geometry, even when both classifiers agree on every digit.
+        dotAmbiguous = true;
+        if (text.length >= 3) {
+          finalText = dotted;
+          dotCandidate = text;
+        } else dotCandidate = dotted;
       } else if (dots.length > 1) {
         dotAmbiguous = true;
       }
@@ -470,7 +502,7 @@ function readTextBand(ink: Uint8Array, stride: number, window: Box, center: numb
   return readBoxes(finalBoxes).result;
 }
 
-export function readLabeledBarsDetailed(image: ImageData, model: DigitModel): OcrRun {
+export function readLabeledBarsDetailed(image: ImageData, model: DigitModel, verifier?: DigitModel): OcrRun {
   const debug: OcrDebug = { bars: null, barError: null, candidateCount: 0, groupSizes: [], items: [] };
   let bars: Box[];
   try {
@@ -494,9 +526,9 @@ export function readLabeledBarsDetailed(image: ImageData, model: DigitModel): Oc
     const left = Math.max(0, center - halfWidth, previous ? Math.floor((midpoint(previous) + center) / 2) : 0);
     const right = Math.min(width, center + halfWidth, next ? Math.floor((midpoint(next) + center) / 2) : width);
     const valueWindow = { left, right, top: Math.max(0, bar.top - 52), bottom: bar.top - 1 };
-    const value = readTextBand(ink, width, valueWindow, center, model, true);
+    const value = readTextBand(ink, width, valueWindow, center, model, true, verifier);
     const categoryWindow = { left, right, top: baseline + 3, bottom: Math.min(height, baseline + 50) };
-    const category = readTextBand(ink, width, categoryWindow, center, model, false);
+    const category = readTextBand(ink, width, categoryWindow, center, model, false, verifier);
     debug.items.push({ box: bar, valueWindow, value, categoryWindow, category });
     return { label: category.text ?? `第 ${index + 1} 项`, value: value.text === null ? null : Number(value.text) };
   });

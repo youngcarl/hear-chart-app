@@ -6,6 +6,7 @@
 
 # Preserve the recorded checksums of generated model weights on every checkout.
 src/data/chart-digit-model.json binary !eol
+src/data/chart-digit-model-finetuned.json binary !eol
 test-data/models/chart-digit-model-*.json binary !eol
 round4-audit/candidate-warm.json binary !eol
 

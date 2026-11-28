@@ -18,7 +18,7 @@
 - **使用自己的数据**：按行粘贴“标签,数值”，逐行报错并限制最多 200 点；可勾选“首行是表头”显式跳过第一行。
 - **从截图导入**：在浏览器内识别带数字标注的单系列柱状图。核对和编辑识别结果后，可以逐点浏览、查看表格和按 S 听总结。证据不足的数值或标签会标为待核对（如「小数点可能遗漏」），数值确认后才能生成图表。两次读数的小数点方向冲突（原图整数、放大有小数，或小数点位置不同）也会提示核对并给出放大候选；原图有清楚小数点证据而放大丢点时保留原读数。
 - **调整体验**：三档播放速度、浏览器语音开关、参考音开关、“上一个/下一个”触屏按钮；偏好自动保存在本机。
-- **测试**：Vitest 覆盖解析、统计、摘要、声音调度、暂停续播、语音取消、快捷键逻辑、标签待核对规则、小数点检测和小数点冲突判断（133 项）；17 项 Playwright 测试在真实 Chrome 中回归表单表头选择、导览停止、长按快捷键、两张截图识别样例、横轴待核对标记和可疑数值确认流程。
+- **测试**：单元测试、真实 Chrome 页面回归，以及带逐项参考答案的 OCR 整图验收。见[本次交付记录](docs/ocr-delivery.md)。
 
 **未实现**：无数字标注的截图估算、截图折线图识别、完整 CSV 文件上传、多系列图表。
 
@@ -27,14 +27,15 @@
 本仓库使用 Node.js 22.12+（22 系列）和 npm；依赖由 `package-lock.json` 锁定。
 
 ```bash
-git clone https://github.com/youngcarl/hear-chart-app.git
+git clone --branch feat/ocr-delivery-nov28 https://github.com/youngcarl/hear-chart-app.git
 cd hear-chart-app
-npm ci
+npm ci --ignore-scripts
 npm run dev
 ```
 
 ```bash
 npm test            # Vitest 单测
+npm run test:ocr    # 系统 Chrome，逐图比对标注；未达门槛时返回非零退出码
 npm run test:e2e    # Playwright 浏览器测试（使用本机 Chrome；需先安装依赖）
 npm run build       # TypeScript 严格检查 + 生产打包
 npm run preview     # 预览 dist/，实际地址以终端输出为准
@@ -46,18 +47,9 @@ npm run preview     # 预览 dist/，实际地址以终端输出为准
 
 在「识别图表截图」下载示例，或选择一张 PNG、JPEG 或 WebP（8 MB 以内）。第一版适用浅底、同色、柱顶有数字的单系列竖向柱状图。识别时会尝试读取柱顶数值和纯数字横轴。读不清的数值要手动填写，标题、单位和其他类别标签可在核对区编辑。证据不足的横轴标签会以「第 N 项」占位并标为待核对；与多数年份格式不一致的标签也会提醒复核，但不会自动改写。请核对原图中的点数和顺序后，再生成可听图表。
 
-截图留在浏览器内。图像处理定位柱形，随网页打包的自训练模型读取数字。当前权重使用 15 种字体渲染的 24,000 个合成字形训练。在 29 张回归图中，24 张有柱顶数字标注，柱值与横轴同时全对的是 21 张；第二轮独立集 14 张中 12 张有标注，柱值和横轴都读对。第四轮修复了小字号小数点漏读：官方权重新开发集柱值 61/7/12 → 64/4/12、新留出集 76/0/4、旧 43 张 240/0/30；交接包微调候选新开发集 65/6/9 → 68/3/9、新留出集 78/0/2 且双全对 8/12，旧 43 张的 web-narrow-16 2008→2038 已标待核对。0.6× 的整数 12 只标「小数点可能遗漏」，值不变。第五轮收紧小数点冲突判断：原图读整数、放大读小数，或两次小数点位置不同时提示核对并给出放大候选；原图有明确小数点证据而放大丢点时保留原读数。67 张回归与第四轮逐项一致，无新增提示；12 仍为 12、候选 1.2。待核对的数值或标签需要在核对表确认。 [第五轮评估](docs/ocr-round5-evaluation.md) · [第四轮评估](docs/ocr-round4-evaluation.md) · [第三轮评估](docs/ocr-round3-evaluation.md)
+图片留在浏览器内。页面使用从队友原始权重连续微调两次的数字模型，同时让原始模型复核。推断出来的小数点、两模型的分歧、明显与相对柱高不符的数值会提示复核；应用不会从柱高猜一个数填进去。识别表上的数字是草稿，对照原图逐项核对标签、数值和顺序，再输入原图柱数，才能生成可听图表。柱子向下、方向不明、有遗漏迹象或不满足识别条件时，可改用粘贴数据。
 
-页面运行时直接使用仓库里打包的模型。要重新训练，需要 Python、NumPy、Pillow 和脚本指定的 Windows 字体：
-
-```bash
-# 官方第三轮权重
-python scripts/train_chart_digits.py --augment --samples-per-digit 2400 --seed 2601 \
-  --extra-fonts corbel.ttf,Candarab.ttf,times.ttf,courbd.ttf,ARIALN.TTF,bahnschrift.ttf,ARIALNB.TTF,segoeuil.ttf,CENTURY.TTF
-
-# 第四轮微调候选（从官方权重 warm start，43,000 字，含 18,000 小字缩放）
-python round4-audit/train_small.py --warm
-```
+[本次训练、验收结果和复现命令](docs/ocr-delivery.md) · [验收图与来源](test-data/acceptance-nov28/README.md) · [历史评估](docs/ocr-round5-evaluation.md)
 
 ### 粘贴数据示例
 

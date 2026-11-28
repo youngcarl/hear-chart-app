@@ -1,4 +1,4 @@
-export type LabelReviewReason = 'placeholder' | 'year-pattern' | 'low-score' | 'conflict';
+export type LabelReviewReason = 'placeholder' | 'year-pattern' | 'low-score' | 'conflict' | 'model-disagreement';
 
 export interface LabelReview {
   needsReview: boolean;

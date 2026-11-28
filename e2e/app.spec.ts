@@ -1,4 +1,21 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const finalReview = '我已对照原图核对每项标签、数值和顺序';
+
+// A newer model may recover an old mistake. Allow an exact read; any wrong
+// autofill must still be flagged. Fill missing values as a reviewer would.
+async function compareToSource(review: Locator, field: '标签' | '数值', expected: string[]) {
+  await expect(review.locator('tbody tr')).toHaveCount(expected.length);
+  for (const [i, truth] of expected.entries()) {
+    const input = review.getByLabel(`第 ${i + 1} 项${field}`, { exact: true });
+    const actual = await input.inputValue();
+    if (actual === truth) continue;
+    if (actual !== '') await expect(input).toHaveAccessibleDescription(/待核对/);
+    else await expect(input).toHaveAttribute('required', '');
+    await input.fill(truth);
+    await expect(input).not.toHaveAccessibleDescription(/待核对/);
+  }
+}
 
 /** 跳过首次运行对话框，并关掉语音/参考音，让导览和表单测试稳定 */
 async function openApp(page: Page) {
@@ -46,13 +63,30 @@ test('从本地柱状图截图识别数值，校正后逐点收听和听总结',
 
   const expected = ['18', '24.5', '32', '16.8', '25'];
   for (const [i, value] of expected.entries()) {
-    await expect(review.getByLabel(`第 ${i + 1} 项数值`)).toHaveValue(value);
-    await expect(review.getByLabel(`第 ${i + 1} 项标签`)).toHaveValue(String(2021 + i));
+    await expect(review.getByLabel(`第 ${i + 1} 项数值`, { exact: true })).toHaveValue(value);
+    await expect(review.getByLabel(`第 ${i + 1} 项标签`, { exact: true })).toHaveValue(String(2021 + i));
   }
-  await review.getByLabel('第 2 项数值').fill('24.7');
+  for (const flag of await review.getByRole('checkbox').all()) await flag.check();
   await page.getByLabel('截图图表标题').fill('校园节电量');
   await page.getByLabel('数值单位（可选）').fill('万千瓦时');
-  await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
+  const generate = page.getByRole('button', { name: '用识别结果生成可听图表' });
+  await generate.click();
+  await expect(page.locator('.image-import').getByRole('alert')).toContainText('请填写并核对原图柱数');
+  await page.getByLabel('原图柱数').fill('6');
+  await generate.click();
+  await expect(page.locator('.image-import').getByRole('alert')).toContainText('柱数与识别结果不符');
+  await expect(page.locator('.chart')).toHaveAttribute('aria-label', '某城市月平均气温，折线图');
+  await page.getByLabel('原图柱数').fill('5');
+  await generate.click();
+  await expect(page.locator('.image-import').getByRole('alert')).toContainText('请先对照原图核对每项');
+  const confirmation = page.getByLabel(finalReview);
+  await confirmation.check();
+  await review.getByLabel('第 2 项数值', { exact: true }).fill('24.7');
+  await expect(confirmation).not.toBeChecked();
+  await generate.click();
+  await expect(page.locator('.chart')).toHaveAttribute('aria-label', '某城市月平均气温，折线图');
+  await confirmation.check();
+  await generate.click();
 
   const chart = page.locator('.chart');
   const live = page.locator('[aria-live="polite"]').first();
@@ -86,49 +120,124 @@ test('识别 Excel 柱状图里和网格线重叠的数值', async ({ page }) =>
   await page.getByRole('button', { name: '识别截图' }).click();
   const review = page.getByRole('table', { name: '识别结果核对' });
   for (const [i, value] of ['37', '54.5', '62', '48.25', '73'].entries()) {
-    await expect(review.getByLabel(`第 ${i + 1} 项数值`)).toHaveValue(value);
+    await expect(review.getByLabel(`第 ${i + 1} 项数值`, { exact: true })).toHaveValue(value);
   }
 });
 
-test('识别结果标出待核对的横轴标签', async ({ page }) => {
+
+test('小尺寸 Georgia 截图的错误标签必须标记并支持修正', async ({ page }) => {
   await openApp(page);
   await page.getByLabel('选择截图').setInputFiles('test-data/charts/web-georgia-9-0.8x.png');
   await page.getByRole('button', { name: '识别截图' }).click();
-
   const review = page.getByRole('table', { name: '识别结果核对' });
-  await expect(review).toBeVisible();
-  await expect(review.locator('tbody tr').filter({ hasText: '待核对' })).toHaveCount(5);
-
-  const third = review.locator('tbody tr').nth(2);
-  await expect(third).toContainText('待核对');
-  await third.getByLabel('第 3 项标签').fill('2015');
-  await expect(third).not.toContainText('待核对');
+  await compareToSource(review, '标签', Array.from({ length: 9 }, (_, i) => String(2013 + i)));
 });
 
-test('确认待核对数值后才能生成图表并听总结', async ({ page }) => {
+test('窄图截图的错误不得静默进入可听图表', async ({ page }) => {
   await openApp(page);
   await page.getByLabel('选择截图').setInputFiles('test-data/charts/web-narrow-16.png');
   await page.getByRole('button', { name: '识别截图' }).click();
-
   const review = page.getByRole('table', { name: '识别结果核对' });
-  await expect(review).toBeVisible();
-  await expect(review.getByLabel('确认第 3 项数值')).toBeVisible();
-  await expect(review.getByLabel('确认第 4 项数值')).toBeVisible();
-
+  await compareToSource(review, '数值', [12, 15, 9, 18, 22, 17, 25, 20, 28, 24, 31, 27, 35, 30, 38, 33].map(String));
+  await compareToSource(review, '标签', Array.from({ length: 16 }, (_, i) => String(2008 + i)));
+  for (const flag of await review.getByRole('checkbox').all()) await flag.check();
+  await page.getByLabel('原图柱数').fill('16');
+  await page.getByLabel(finalReview).check();
   await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
-  await expect(page.locator('.image-import').getByRole('alert'))
-    .toContainText('请先确认或修改 2 个待核对的数值');
-
-  await review.getByLabel('确认第 3 项数值').check();
-  await review.getByLabel('确认第 4 项数值').check();
-  await page.getByRole('button', { name: '用识别结果生成可听图表' }).click();
-
   const chart = page.locator('.chart');
   await expect(chart).toHaveAttribute('aria-label', '截图柱状图，柱状图');
   await chart.press('s');
-  const live = page.locator('[aria-live="polite"]').first();
-  await expect(live).toContainText('最高是2022');
+  await expect(page.locator('[aria-live="polite"]').first()).toContainText('最高是2022');
 });
+
+test('待核对的数值和标签分别拦截生成，不能由整图确认覆盖', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('round4-audit/images/dev-12.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+  const form = page.locator('.image-import');
+  const generate = form.getByRole('button', { name: '用识别结果生成可听图表' });
+  const review = form.getByRole('table', { name: '识别结果核对' });
+  await expect(review.getByLabel('确认第 1 项数值', { exact: true })).toBeVisible();
+  await expect(review.getByLabel('确认第 2 项标签', { exact: true })).toBeVisible();
+  await review.getByLabel('第 9 项数值', { exact: true }).fill('128.75');
+  await form.getByLabel('原图柱数').fill('9');
+  await form.getByLabel(finalReview).check();
+  await generate.click();
+  await expect(form.getByRole('alert')).toContainText('个待核对的数值');
+  await review.getByLabel('第 1 项数值', { exact: true }).fill('59');
+  await review.getByLabel('第 2 项数值', { exact: true }).fill('118.25');
+  for (const flag of await review.getByRole('checkbox', { name: /数值/ }).all()) await flag.check();
+  await expect(form.getByLabel(finalReview)).not.toBeChecked();
+  await generate.click();
+  await expect(form.getByRole('alert')).toContainText('个待核对的横轴标签');
+  await compareToSource(review, '标签', ['094', '029', '186', '052', '088', '174', '083', '087', '180']);
+  for (const flag of await review.getByRole('checkbox', { name: /标签/ }).all()) await flag.check();
+  await form.getByLabel(finalReview).check();
+  await generate.click();
+  await expect(page.locator('.chart')).toHaveAttribute('aria-label', '截图柱状图，柱状图');
+});
+
+test('历史困难截图不能漏行，未提示的读数须与原图相符', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('选择截图').setInputFiles('round4-audit/images/dev-12.png');
+  await page.getByRole('button', { name: '识别截图' }).click();
+  const form = page.locator('.image-import');
+  const review = form.getByRole('table', { name: '识别结果核对' });
+  await compareToSource(review, '数值', ['59', '118.25', '70.5', '95.75', '47', '58', '126.25', '41.5', '128.75']);
+  await compareToSource(review, '标签', ['094', '029', '186', '052', '088', '174', '083', '087', '180']);
+  for (const flag of await review.getByRole('checkbox').all()) await flag.check();
+  await form.getByLabel('原图柱数').fill('9');
+  await form.getByLabel(finalReview).check();
+  await form.getByRole('button', { name: '用识别结果生成可听图表' }).click();
+  const chart = page.locator('.chart');
+  await expect(chart).toHaveAttribute('aria-label', '截图柱状图，柱状图');
+  await chart.press('Home');
+  await chart.press('ArrowRight');
+  await expect(page.locator('[aria-live="polite"]').first()).toContainText('029，118.25');
+});
+
+for (const kind of ['负值柱', '不同颜色的负值柱', '短柱', '单像素短柱', '全负且等长', '全负且部分等长'] as const) {
+  test(`拒绝只识别到部分柱子的图，${kind}`, async ({ page }) => {
+    await openApp(page);
+    const base64 = await page.evaluate((kind) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 350;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 640, 350);
+      ctx.fillStyle = '#707070';
+      ctx.fillRect(50, 165, 540, 1);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.font = '21px Arial';
+      const values = kind === '全负且等长' ? [-20, -20, -20, -20] :
+        kind === '全负且部分等长' ? [-20, -20, -12, -15] :
+        kind === '单像素短柱' ? [20.5, 0.3, 32.75, 22.5] :
+        kind === '短柱' ? [20.5, 1.25, 32.75, 22.5] : [20.5, -13.25, 32.75, -22.5];
+      values.forEach((value, i) => {
+        const x = 110 + i * 135;
+        const height = Math.round(Math.abs(value) * 3.5);
+        ctx.fillStyle = value < 0 && kind === '不同颜色的负值柱' ? '#ba3544' : '#2e75b6';
+        ctx.fillRect(x - 29, value > 0 ? 165 - height : 166, 58, height);
+        ctx.fillStyle = '#202020';
+        ctx.fillText(String(value), x, value > 0 ? 159 - height : 194 + height);
+        // Numeric categories above a downward chart must not become values.
+        ctx.fillText(String(2021 + i), x, kind.startsWith('全负') ? 159 : 330);
+      });
+      return canvas.toDataURL().split(',')[1];
+    }, kind);
+    await page.getByLabel('选择截图').setInputFiles({
+      name: 'chart.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64'),
+    });
+    await page.getByRole('button', { name: '识别截图' }).click();
+    const form = page.locator('.image-import');
+    await expect(form.getByRole('alert')).toContainText(kind.startsWith('全负') ? '无法判断柱子方向' : '发现可能遗漏的柱子或反向柱');
+    await expect(form.getByRole('table')).toHaveCount(0);
+    await form.getByRole('link', { name: '改用粘贴数据' }).click();
+    await expect(page.locator('#mData')).toBeFocused();
+  });
+}
 
 for (const activation of ['鼠标点击', '仅 click'] as const) {
   for (const phase of ['开场', '播放'] as const) {

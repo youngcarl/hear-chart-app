@@ -1,0 +1,594 @@
+{
+  "charts": [
+    {
+      "id": "xl-output-5",
+      "group": "xl-output-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-output-5.png",
+      "source": "Excel",
+      "title": "Quarterly output",
+      "axis": [
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022"
+      ],
+      "values": [
+        46,
+        93,
+        68,
+        55,
+        81
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 12,
+      "font": "Calibri",
+      "color": "#4472c4",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "xl-decimal-6",
+      "group": "xl-decimal-6",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-decimal-6.png",
+      "source": "Excel",
+      "title": "Lab readings",
+      "axis": [
+        "11",
+        "13",
+        "15",
+        "17",
+        "19",
+        "21"
+      ],
+      "values": [
+        17.25,
+        31.75,
+        28.5,
+        36.25,
+        48.5,
+        25.75
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 11,
+      "font": "Arial",
+      "color": "#248387",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "xl-orders-8",
+      "group": "xl-orders-8",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-orders-8.png",
+      "source": "Excel",
+      "title": "Weekly orders",
+      "axis": [
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38"
+      ],
+      "values": [
+        1088,
+        1276,
+        925,
+        1492,
+        1750,
+        1381,
+        1046,
+        1553
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 10,
+      "font": "Aptos",
+      "color": "#4469ad",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "xl-codes-5",
+      "group": "xl-codes-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-codes-5.png",
+      "source": "Excel",
+      "title": "Station codes",
+      "axis": [
+        "016",
+        "045",
+        "028",
+        "061",
+        "073"
+      ],
+      "values": [
+        61.5,
+        89.25,
+        75,
+        92.75,
+        43.5
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 12,
+      "font": "Cambria",
+      "color": "#469068",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "xl-mixed-5",
+      "group": "xl-mixed-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-mixed-5.png",
+      "source": "Excel",
+      "title": "Net balance",
+      "axis": [
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023"
+      ],
+      "values": [
+        31,
+        -17,
+        47,
+        -23,
+        26
+      ],
+      "expect": "reject",
+      "layout": "signed",
+      "pt": 12,
+      "font": "Calibri",
+      "color": "#4472c4",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "xl-hidden-5",
+      "group": "xl-hidden-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/xl-hidden-5.png",
+      "source": "Excel",
+      "title": "Storage capacity",
+      "axis": [
+        "10",
+        "11",
+        "12",
+        "13",
+        "14"
+      ],
+      "values": [
+        41,
+        58,
+        73,
+        65,
+        39
+      ],
+      "expect": "reject",
+      "layout": "no-labels",
+      "pt": 11,
+      "font": "Calibri",
+      "color": "#247478",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "ppt-volumes-6",
+      "group": "ppt-volumes-6",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/ppt-volumes-6.png",
+      "source": "PowerPoint",
+      "title": "Liquid volumes",
+      "axis": [
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019"
+      ],
+      "values": [
+        18.75,
+        25.5,
+        42,
+        37.25,
+        31.5,
+        47.75
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 14,
+      "font": "Aptos",
+      "color": "#4472c4",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "ppt-codes-8",
+      "group": "ppt-codes-8",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/ppt-codes-8.png",
+      "source": "PowerPoint",
+      "title": "Site readings",
+      "axis": [
+        "030",
+        "025",
+        "017",
+        "042",
+        "075",
+        "084",
+        "053",
+        "090"
+      ],
+      "values": [
+        84,
+        112,
+        128,
+        119,
+        96,
+        105,
+        138,
+        151
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 12,
+      "font": "Arial",
+      "color": "#008181",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "ppt-count-5",
+      "group": "ppt-count-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/ppt-count-5.png",
+      "source": "PowerPoint",
+      "title": "Meter counts",
+      "axis": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "values": [
+        1250,
+        980,
+        1684,
+        1143,
+        1572
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 13,
+      "font": "Verdana",
+      "color": "#426f99",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "ppt-short-5",
+      "group": "ppt-short-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/ppt-short-5.png",
+      "source": "PowerPoint",
+      "title": "Log scale stress",
+      "axis": [
+        "40",
+        "41",
+        "42",
+        "43",
+        "44"
+      ],
+      "values": [
+        112,
+        2,
+        145,
+        89,
+        133
+      ],
+      "expect": "reject",
+      "layout": "short",
+      "pt": 12,
+      "font": "Calibri",
+      "color": "#42807a",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "ppt-net-4",
+      "group": "ppt-net-4",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/ppt-net-4.png",
+      "source": "PowerPoint",
+      "title": "Net gain",
+      "axis": [
+        "61",
+        "62",
+        "63",
+        "64"
+      ],
+      "values": [
+        32,
+        -18,
+        43,
+        -29
+      ],
+      "expect": "reject",
+      "layout": "signed",
+      "pt": 13,
+      "font": "Aptos",
+      "color": "#4777a9",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-series-7",
+      "group": "mpl-series-7",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-series-7.png",
+      "source": "Matplotlib Agg",
+      "title": "Water flow",
+      "axis": [
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86"
+      ],
+      "values": [
+        37.5,
+        56.25,
+        46,
+        63.75,
+        75.5,
+        52,
+        65.25
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 11,
+      "font": "DejaVu Sans",
+      "color": "#376d91",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-dense-10",
+      "group": "mpl-dense-10",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-dense-10.png",
+      "source": "Matplotlib Agg",
+      "title": "Acoustic measurements",
+      "axis": [
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020"
+      ],
+      "values": [
+        103,
+        118,
+        91,
+        136,
+        124,
+        77,
+        144,
+        102,
+        156,
+        131
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 8,
+      "font": "DejaVu Serif",
+      "color": "#477d65",
+      "pixels": [
+        780,
+        420
+      ]
+    },
+    {
+      "id": "mpl-jpeg-6",
+      "group": "mpl-jpeg-6",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-jpeg-6.jpg",
+      "source": "Matplotlib Agg",
+      "title": "Daily demand",
+      "axis": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06"
+      ],
+      "values": [
+        79.25,
+        115,
+        92.75,
+        103.5,
+        88.25,
+        124.5
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 10,
+      "font": "DejaVu Sans",
+      "color": "#526ca4",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-count-5",
+      "group": "mpl-count-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-count-5.png",
+      "source": "Matplotlib Agg",
+      "title": "Counts by phase",
+      "axis": [
+        "101",
+        "105",
+        "109",
+        "113",
+        "117"
+      ],
+      "values": [
+        2038,
+        1589,
+        2321,
+        1807,
+        1977
+      ],
+      "expect": "values",
+      "layout": "regular",
+      "pt": 11,
+      "font": "DejaVu Sans Mono",
+      "color": "#1c838b",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-groups-5",
+      "group": "mpl-groups-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-groups-5.png",
+      "source": "Matplotlib Agg",
+      "title": "Paired sensors",
+      "axis": [
+        "10",
+        "20",
+        "30",
+        "40",
+        "50"
+      ],
+      "values": [
+        15,
+        26,
+        21,
+        39,
+        32
+      ],
+      "expect": "reject",
+      "layout": "grouped",
+      "pt": 11,
+      "font": "DejaVu Sans",
+      "color": "#287e9a",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-no-labels-6",
+      "group": "mpl-no-labels-6",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-no-labels-6.png",
+      "source": "Matplotlib Agg",
+      "title": "Dose response",
+      "axis": [
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20"
+      ],
+      "values": [
+        46,
+        81,
+        53,
+        97,
+        71,
+        64
+      ],
+      "expect": "reject",
+      "layout": "no-labels",
+      "pt": 11,
+      "font": "DejaVu Sans",
+      "color": "#4a7195",
+      "pixels": [
+        960,
+        540
+      ]
+    },
+    {
+      "id": "mpl-net-5",
+      "group": "mpl-net-5",
+      "split": "acceptance",
+      "file": "test-data/acceptance-nov28/images/mpl-net-5.png",
+      "source": "Matplotlib Agg",
+      "title": "Change from baseline",
+      "axis": [
+        "12",
+        "15",
+        "18",
+        "21",
+        "24"
+      ],
+      "values": [
+        43,
+        -26,
+        32,
+        -18,
+        53
+      ],
+      "expect": "reject",
+      "layout": "signed",
+      "pt": 11,
+      "font": "DejaVu Sans",
+      "color": "#508d73",
+      "pixels": [
+        960,
+        540
+      ]
+    }
+  ]
+}

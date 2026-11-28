@@ -58,16 +58,17 @@ def make_small_set(fonts, n, rng):
     return np.array(features), np.array(labels)
 
 
-def fine_tune(inputs, labels, rng):
-    model = json.loads((REPO / "src/data/chart-digit-model.json").read_text(encoding="utf-8"))
+def fine_tune(inputs, labels, rng, *, checkpoint=REPO / "src/data/chart-digit-model.json",
+              epochs=10, learning_rate=0.02):
+    model = json.loads(checkpoint.read_text(encoding="utf-8"))
     shapes = ((model["width"] * model["height"], model["hidden"]), (model["hidden"],),
               (model["hidden"], 10), (10,))
     original = [np.array(model[key], dtype=np.float32).reshape(shape)
                 for key, shape in zip(("w1", "b1", "w2", "b2"), shapes)]
     weights = [value.copy() for value in original]
     batch_size = 96
-    for epoch in range(10):
-        step = 0.02 / (1 + 0.12 * epoch)
+    for epoch in range(epochs):
+        step = learning_rate / (1 + 0.12 * epoch)
         order = rng.permutation(len(labels))
         for start in range(0, len(labels), batch_size):
             idx = order[start:start + batch_size]
