@@ -22,3 +22,18 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
+        env:
+          OCR_TEST_BUILD: '1'
+      - run: npm run test:ocr
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocr-reports
+          path: .codex-cases/delivery/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hear-chart-web
+          path: dist/
+          if-no-files-found: error

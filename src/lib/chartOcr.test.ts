@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findDecimalDots } from './chartOcr';
+import { findDecimalDots, readLabeledBarsDetailed } from './chartOcr';
 
 const box = (left: number, right: number, top = 0, bottom = 10) => ({ left, right, top, bottom });
 const band = { top: 0, bottom: 10 };
@@ -49,4 +49,29 @@ describe('findDecimalDots', () => {
     };
     expect(findDecimalDots([box(0, 5), box(9, 14), box(16, 21)], band, ink)).toHaveLength(2);
   });
+});
+
+it('keeps inferred punctuation uncertain even when both digit models are certain', () => {
+  const width = 120, height = 96;
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const rect = (x: number, y: number, w: number, h: number, rgb: number[]) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+      data.set(rgb, 4 * ((y + dy) * width + x + dx));
+    }
+  };
+  // Two labels: "111" and "11", each with a faint speck before the last 1.
+  for (const [center, top, count] of [[32, 45, 3], [88, 56, 2]]) {
+    rect(center - 10, top, 20, 80 - top, [46, 117, 182]);
+    const start = center - Math.floor(((count - 1) * 6 + 2) / 2);
+    for (let i = 0; i < count; i++) rect(start + i * 6, top - 16, 2, 10, [0, 0, 0]);
+    rect(start + (count - 2) * 6 + 3, top - 7, 1, 1, [190, 190, 190]);
+  }
+  const model = { width: 4, height: 4, hidden: 1, w1: new Array(16).fill(0),
+    b1: [0], w2: new Array(10).fill(0), b2: [0, 12, 0, 0, 0, 0, 0, 0, 0, 0] };
+  const result = readLabeledBarsDetailed({ width, height, data } as ImageData, model, model);
+  expect(result.error).toBeNull();
+  expect(result.debug.items.map((item) => item.value)).toMatchObject([
+    { text: '11.1', dotAmbiguous: true, dotCandidate: '111' },
+    { text: '11', dotAmbiguous: true, dotCandidate: '1.1' },
+  ]);
 });

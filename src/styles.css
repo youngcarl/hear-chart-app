@@ -109,8 +109,11 @@ textarea { width: 100%; min-height: 130px; padding: 10px; font-family: ui-monosp
 .err { color: #c5221f; font-size: 14px; min-height: 1.4em; }
 .err p { margin: 2px 0; }
 .image-import-preview { display: block; max-width: 100%; max-height: 240px; margin: 12px 0; object-fit: contain; }
+.image-original { max-height: 60vh; overflow: auto; }
+.image-original img { display: block; max-width: none; }
 .image-import input[type="file"] { max-width: 100%; }
-.image-review { width: 100%; margin: 12px 0; table-layout: fixed; }
+.image-review-wrap { overflow-x: auto; margin: 12px 0; }
+.image-review { width: 100%; min-width: 380px; margin: 0; table-layout: fixed; }
 .image-review caption { text-align: left; font-weight: 600; }
 .image-review thead th:first-child { width: 56px; }
 .image-review thead th:nth-child(3) { width: 88px; }
@@ -128,7 +131,7 @@ textarea { width: 100%; min-height: 130px; padding: 10px; font-family: ui-monosp
   background: #fff4cc;
   color: #5c4300;
   font-size: 12px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 table { border-collapse: collapse; width: 100%; font-size: 15px; margin-top: 6px; }

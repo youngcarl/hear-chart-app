@@ -10,8 +10,9 @@
  *   node scripts/eval-chart-ocr.mjs --splits heldout --label after
  */
 import { createServer } from 'vite';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -29,6 +30,7 @@ const dumpImage = args.includes('--dump-image');
 const port = Number(arg('port', '5199'));
 
 const manifestFile = arg('manifest', 'test-data/charts.json');
+const knownSafeRejections = new Set(arg('known-safe-rejections', '').split(',').filter(Boolean));
 const manifest = JSON.parse(await readFile(path.join(root, manifestFile), 'utf8'));
 const charts = manifest.charts.filter((chart) => (!splits.length || splits.includes(chart.split)) &&
   (!only.length || only.includes(chart.id)));
@@ -52,7 +54,7 @@ async function recognize(url, dump, keepImage) {
   return page.evaluate(async ({ url, dump, keepImage }) => {
     const ocr = await import('/src/lib/chartOcr.ts');
     const { recognizeBitmap, fitImageScale } = await import('/src/lib/extract.ts');
-    const { default: model } = await import('/src/data/chart-digit-model.json');
+    const { default: model } = await import('/src/data/chart-digit-model-finetuned.json');
     const response = await fetch(url);
     if (!response.ok) throw new Error(`fetch ${url}: ${response.status}`);
     const blob = await response.blob();
@@ -169,13 +171,15 @@ function diagnose(chart, result) {
 }
 
 const results = [];
+const evaluationErrors = [];
 for (const [index, chart] of charts.entries()) {
   const url = `/${chart.file.replace(/\\/g, '/')}`;
   let result;
   try {
     result = await recognize(url, Boolean(dumpDir), dumpImage);
   } catch (err) {
-    result = { rows: [], error: String(err), debug: { barError: String(err), items: [] }, ms: 0 };
+    evaluationErrors.push({ id: chart.id, error: String(err) });
+    result = { rows: [], error: String(err), debug: { barError: null, items: [] }, ms: 0 };
   }
   if (dumpDir && (result.crops?.length || result.imageDataUrl)) {
     const dir = path.resolve(dumpDir, chart.id);
@@ -209,6 +213,7 @@ function summarize(subset) {
     extraBars: 0,
     structureErrors: 0,
     rejectedUnexpectedly: 0,
+    knownSafeRejections: 0,
     categoryCorrect: 0,
     categoryChecked: 0,
     labelTotal: 0,
@@ -236,8 +241,14 @@ function summarize(subset) {
     totals.expectedValues += expected.length;
     totals.msTotal += result.ms ?? 0;
     totals.wallMsTotal += result.wallMs ?? 0;
-    if (!rows.length) totals.rejectedUnexpectedly++;
-    totals.missedBars += Math.max(0, expected.length - rows.length);
+    if (result.error || !rows.length) {
+      if (knownSafeRejections.has(chart.id) && result.error && !result.debug?.barError &&
+          rows.length === expected.length && rows.every((row) => row.value === null)) totals.knownSafeRejections++;
+      else totals.rejectedUnexpectedly++;
+    }
+    const missed = Math.max(0, expected.length - rows.length);
+    totals.missedBars += missed;
+    totals.blank += missed;
     totals.extraBars += Math.max(0, rows.length - expected.length);
     if (rows.length !== expected.length) totals.structureErrors++;
     let allCorrect = rows.length === expected.length;
@@ -289,7 +300,8 @@ function summarize(subset) {
   const rejectTotals = { images: reject.length, correctRejections: 0, details: [] };
   for (const { chart, result } of reject) {
     const allNull = result.rows.length > 0 && result.rows.every((row) => row.value === null);
-    const rejected = Boolean(result.debug?.barError) || allNull || result.rows.length === 0;
+    const rejected = !evaluationErrors.some((entry) => entry.id === chart.id) &&
+      Boolean(result.error) && (Boolean(result.debug?.barError) || allNull || result.rows.length === 0);
     if (rejected) rejectTotals.correctRejections++;
     rejectTotals.details.push({
       id: chart.id,
@@ -381,8 +393,15 @@ for (const split of new Set(charts.map((chart) => chart.split))) {
   groups[split] = summarize(results.filter(({ chart }) => chart.split === split));
 }
 
-const modelBytes = (await stat(path.join(root, 'src/data/chart-digit-model.json'))).size;
-const report = { label, date: new Date().toISOString(), modelBytes, splits, groups, charts: perChart };
+const model = await readFile(path.join(root, 'src/data/chart-digit-model-finetuned.json'));
+const verifier = await readFile(path.join(root, 'src/data/chart-digit-model.json'));
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const modelBytes = model.length;
+const report = {
+  label, date: new Date().toISOString(), modelBytes, modelSha256: digest(model),
+  verifierBytes: verifier.length, verifierSha256: digest(verifier), manifestFile,
+  splits, groups, charts: perChart, evaluationErrors, pageErrors,
+};
 await mkdir(path.dirname(path.join(root, outFile)), { recursive: true });
 await writeFile(path.join(root, outFile), JSON.stringify(report, null, 2));
 if (pageErrors.length) {
@@ -404,4 +423,23 @@ for (const [name, summary] of Object.entries(groups)) {
     `both ${summary.bothFull}/${summary.acceptImages}, ` +
     `reject ${summary.rejection.correctRejections}/${summary.rejection.images}`,
   );
+}
+if (evaluationErrors.length || pageErrors.length) {
+  console.error('OCR evaluation could not run cleanly:', evaluationErrors, pageErrors);
+  process.exitCode = 1;
+}
+if (args.includes('--gate')) {
+  const g = groups.all;
+  const failures = [
+    [g.valueSilentWrong, 'unflagged wrong values'],
+    [g.labelSilentWrong, 'unflagged wrong labels'],
+    [g.structureErrors, 'supported images with missing or extra bars'],
+    [g.rejectedUnexpectedly, 'unexpected rejections'],
+    [g.rejection.images - g.rejection.correctRejections, 'unsupported images accepted'],
+  ].filter(([count]) => count > 0);
+  if (g.expectedValues && g.correct / g.expectedValues < 0.8) failures.push([1, 'correct value coverage under 80%']);
+  if (failures.length) {
+    console.error('OCR acceptance failed:', failures);
+    process.exitCode = 1;
+  }
 }
